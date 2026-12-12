@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 
-  steps:
+    steps:
       - name: Install Emscripten SDK
         uses: mymindstorm/setup-emsdk@v14
         with:
