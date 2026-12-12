@@ -39,7 +39,7 @@ jobs:
           cd /tmp/libspectrum
           ./autogen.sh
 
-          emconfigure ./configure --without-libgcrypt --without-libaudiofile --prefix=/tmp/wasm-deps
+          emconfigure ./configure --with-fake-glib --without-libgcrypt --without-libaudiofile --prefix=/tmp/wasm-deps
 
           emmake make -j2
 
