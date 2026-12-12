@@ -20,8 +20,8 @@ jobs:
       - name: Check toolchain
         run: |
           emcc --version
-          emconfigure --help >/dev/null
-          emmake --help >/dev/null
+          command -v emconfigure
+          command -v emmake
 
       - name: Fetch source trees
         run: |
