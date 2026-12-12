@@ -41,7 +41,7 @@ jobs:
 
           emconfigure ./configure --with-fake-glib --without-libgcrypt --without-libaudiofile --prefix=/tmp/wasm-deps
 
-          chmod +x ./make-perl
+          gcc -O2 -o make-perl make-perl.c
           emmake make -j2
 
       - name: Save investigation revisions
