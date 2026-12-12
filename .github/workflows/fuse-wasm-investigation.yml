@@ -43,14 +43,18 @@ jobs:
         run: |
           find /tmp/libspectrum -type f \( -name '*.a' -o -name '*.la' -o -name '*.o' \) -print
 
+      - name: Prepare libspectrum artifact
+        run: |
+          mkdir -p /tmp/libspectrum-artifact
+          cp /tmp/libspectrum/.libs/libspectrum.a /tmp/libspectrum-artifact/
+          ls -lh /tmp/libspectrum-artifact/
+
       - name: Save compiled libspectrum
         uses: actions/upload-artifact@v4
         with:
           name: libspectrum-wasm
-          path: |
-            /tmp/libspectrum/**/*.a
-            /tmp/libspectrum/**/*.la
-          if-no-files-found: warn
+          path: /tmp/libspectrum-artifact/libspectrum.a
+          if-no-files-found: error
 
       - name: Save investigation revisions
         if: always()
