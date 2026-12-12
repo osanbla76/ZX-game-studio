@@ -63,6 +63,11 @@ jobs:
           ./autogen.sh
           ./configure --help > /tmp/fuse-configure-options.txt
           grep -iE 'sdl|gtk|audio|ui|libspectrum' /tmp/fuse-configure-options.txt || true
+           - name: Check libspectrum version
+        run: |
+          cd /tmp/libspectrum
+          grep -nE 'AC_INIT|VERSION' configure.ac | head -20
+          echo "Fuse requires libspectrum >= 1.9.0"
       - name: Save investigation revisions
         if: always()
         uses: actions/upload-artifact@v4
