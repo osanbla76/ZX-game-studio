@@ -1,40 +1,54 @@
-name: Fuse WebAssembly toolchain investigation (no deployment)
+name: Fuse WebAssembly toolchain investigation
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   wasm-investigation:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-steps:    
-  - uses: actions/checkout@v4
-      with:        
-        ref: main
-        fetch-depth: 1
-  - name: Install Emscripten SDK
-       uses: mymindstorm/setup-emsdk@v14
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
-        version: '4.0.18'
+          ref: main
+          fetch-depth: 1
+
+      - name: Install Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '4.0.18'
+
       - name: Check toolchain
         run: |
           emcc --version
           emconfigure --help >/dev/null
           emmake --help >/dev/null
-      - name: Fetch source trees and record exact commits
+
+      - name: Fetch source trees
         run: |
           git clone --depth 1 https://github.com/fuse-emulator/libspectrum.git /tmp/libspectrum
           git clone --depth 1 https://github.com/fuse-emulator/fuse.git /tmp/fuse
+
           git -C /tmp/libspectrum rev-parse HEAD | tee libspectrum-revision.txt
           git -C /tmp/fuse rev-parse HEAD | tee fuse-revision.txt
-      - name: Attempt Emscripten libspectrum configure and build
+
+      - name: Build libspectrum
         run: |
           sudo apt-get update
           sudo apt-get install -y autoconf automake libtool pkg-config
+
           cd /tmp/libspectrum
           ./autogen.sh
+
           emconfigure ./configure --without-libgcrypt --without-libaudiofile --prefix=/tmp/wasm-deps
+
           emmake make -j2
+
       - name: Save investigation revisions
         if: always()
         uses: actions/upload-artifact@v4
