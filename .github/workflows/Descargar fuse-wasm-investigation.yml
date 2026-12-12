@@ -1,0 +1,55 @@
+name: Fuse WebAssembly toolchain investigation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wasm-investigation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Install Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '4.0.18'
+
+      - name: Check toolchain
+        run: |
+          emcc --version
+          command -v emconfigure
+          command -v emmake
+
+      - name: Fetch source trees
+        run: |
+          git clone --depth 1 https://github.com/fuse-emulator/libspectrum.git /tmp/libspectrum
+          git clone --depth 1 https://github.com/fuse-emulator/fuse.git /tmp/fuse
+          git -C /tmp/libspectrum rev-parse HEAD | tee libspectrum-revision.txt
+          git -C /tmp/fuse rev-parse HEAD | tee fuse-revision.txt
+
+      - name: Build libspectrum
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config
+          cd /tmp/libspectrum
+          ./autogen.sh
+          emconfigure ./configure --with-fake-glib --without-libgcrypt --without-libaudiofile --prefix=/tmp/wasm-deps
+          gcc -O2 -o make-perl make-perl.c
+          emmake make -j2
+
+      - name: Save compiled libspectrum
+        uses: actions/upload-artifact@v4
+        with:
+          name: libspectrum-wasm
+          path: /tmp/libspectrum/.libs/*.a
+          if-no-files-found: error
+
+      - name: Save investigation revisions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-revisions
+          path: '*-revision.txt'
+          if-no-files-found: ignore
