@@ -55,7 +55,14 @@ jobs:
           name: libspectrum-wasm
           path: /tmp/libspectrum-artifact/libspectrum.a
           if-no-files-found: error
-
+      - name: Inspect Fuse build requirements
+        run: |
+          cd /tmp/fuse
+          ls -l autogen.sh configure.ac
+          grep -nE 'PKG_CHECK_MODULES|AC_CHECK_LIB|AC_CHECK_HEADER' configure.ac | head -60 || true
+          ./autogen.sh
+          ./configure --help > /tmp/fuse-configure-options.txt
+          grep -iE 'sdl|gtk|audio|ui|libspectrum' /tmp/fuse-configure-options.txt || true
       - name: Save investigation revisions
         if: always()
         uses: actions/upload-artifact@v4
