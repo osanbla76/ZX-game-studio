@@ -7,15 +7,15 @@ jobs:
   wasm-investigation:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-steps:
+steps:    
   - uses: actions/checkout@v4
-    with:
-      ref: main
-      fetch-depth: 1
-      - name: Install Emscripten SDK
-        uses: mymindstorm/setup-emsdk@v14
+      with:        
+        ref: main
+        fetch-depth: 1
+  - name: Install Emscripten SDK
+       uses: mymindstorm/setup-emsdk@v14
         with:
-          version: '4.0.18'
+        version: '4.0.18'
       - name: Check toolchain
         run: |
           emcc --version
