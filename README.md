@@ -12,3 +12,4 @@ Portar Fuse/libspectrum a WebAssembly, conseguir ROMs redistribuibles, comprobar
 
 ## Logo y acceso directo
 El logo aportado por Oscar aparece en cabecera y como icono PWA (192/512 px) y Apple touch icon. Tras subir todos los archivos, borrar el acceso directo antiguo y volver a agregar desde Safari para actualizar el icono. No incluye Fuse todavía.
+Oscar ZX Studio v0.2 - Actualización de publicación
