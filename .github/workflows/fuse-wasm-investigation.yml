@@ -1,4 +1,4 @@
-name: Fuse WebAssembly toolchain investigation
+16:36 13/12/2026name: Fuse WebAssembly toolchain investigation
 
 on:
   workflow_dispatch:
@@ -39,10 +39,6 @@ jobs:
           gcc -O2 -o make-perl make-perl.c
           emmake make -j2
 
-      - name: Locate and save libspectrum build files
-        run: |
-          find /tmp/libspectrum -type f \( -name '*.a' -o -name '*.la' -o -name '*.o' \) -print
-
       - name: Prepare libspectrum artifact
         run: |
           mkdir -p /tmp/libspectrum-artifact
@@ -55,17 +51,27 @@ jobs:
           name: libspectrum-wasm
           path: /tmp/libspectrum-artifact/libspectrum.a
           if-no-files-found: error
+
       - name: Check libspectrum version
         run: |
           cd /tmp/libspectrum
           ./configure --version | head -n 1
           grep '^Version:' libspectrum.pc || true
-      - name: Check libspectrum version
+
+      - name: Inspect Fuse build requirements
         run: |
-          cd /tmp/libspectrum
-          grep -n 'libspectrum_version=' configure.ac || true
-          grep -nE 'AC_INIT|VERSION' configure.ac | head -20
-          echo "Fuse requires libspectrum >= 1.9.0"
+          cd /tmp/fuse
+          ./autogen.sh
+          ./configure --help > /tmp/fuse-configure-options.txt
+          grep -iE 'sdl|gtk|audio|ui|libspectrum' /tmp/fuse-configure-options.txt || true
+
+      - name: Attempt Fuse WebAssembly configure with null UI
+        run: |
+          cd /tmp/fuse
+          export LIBSPECTRUM_CFLAGS="-I/tmp/libspectrum"
+          export LIBSPECTRUM_LIBS="/tmp/libspectrum/.libs/libspectrum.a"
+          emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk
+
       - name: Save investigation revisions
         if: always()
         uses: actions/upload-artifact@v4
