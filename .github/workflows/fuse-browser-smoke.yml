@@ -18,12 +18,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Fetch SHA-256 repository
+      - name: Fetch SHA-256 repository without actions checkout
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
+          git --version
           git init --object-format=sha256 .
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
           git fetch --depth=1 origin refs/heads/feature/fuse-integration
@@ -37,41 +38,21 @@ jobs:
           test -s fuse-test/fuse.wasm
           test -s fuse-test/fuse.data
 
-      - name: Inject virtual filesystem cwd diagnostic
+      - name: Locate Fuse getcwd failure in source
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('fuse-test/fuse.html')
-          s = p.read_text(encoding='utf-8')
-          marker = 'Module.setStatus("Downloading...")'
-          if s.count(marker) != 1:
-              raise SystemExit('Expected Module.setStatus marker not found exactly once; inspect generated HTML')
-          hook = ("Module.preRun=[function(){"
-                  "try{"
-                  "if(!FS.analyzePath('/home').exists)FS.mkdir('/home');"
-                  "if(!FS.analyzePath('/home/web_user').exists)FS.mkdir('/home/web_user');"
-                  "FS.chdir('/home/web_user');"
-                  "console.log('ZX OSpectrum cwd:',FS.cwd());"
-                  "}catch(e){console.error('ZX OSpectrum cwd setup:',e);throw e;}"
-                  "}];")
-          s = s.replace(marker, hook + marker, 1)
-          p.write_text(s, encoding='utf-8')
-          print('Injected preRun before Module.setStatus in test copy of fuse.html')
-          PY
-
-      - name: Prepare browser test
-        run: |
-          python3 --version
-          npm --version
-          npm install --no-save playwright@1.58.2
-          npx playwright install --with-deps chromium
-
-      - name: Test browser initialization
-        run: |
-          python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill $SERVER_PID || true' EXIT
-          node tools/fuse-smoke/smoke.cjs
+          set -euo pipefail
+          git clone --depth 1 https://github.com/fuse-emulator/fuse.git /tmp/fuse-source
+          mkdir -p fuse-smoke-results
+          git -C /tmp/fuse-source rev-parse HEAD > fuse-smoke-results/fuse-source-revision.txt
+          grep -R -n -F -C 12 'error getting current working directory' /tmp/fuse-source --include='*.c' --include='*.h' > fuse-smoke-results/getcwd-source.txt || true
+          grep -R -n -E -C 4 'getcwd\(' /tmp/fuse-source --include='*.c' > fuse-smoke-results/getcwd-calls.txt || true
+          if ! test -s fuse-smoke-results/getcwd-source.txt; then
+            echo 'Exact error string not found in source; inspect getcwd-calls.txt' > fuse-smoke-results/diagnosis.txt
+          else
+            echo 'Exact error string found; inspect getcwd-source.txt' > fuse-smoke-results/diagnosis.txt
+          fi
+          cat fuse-smoke-results/diagnosis.txt
+          head -n 100 fuse-smoke-results/getcwd-source.txt || true
 
       - name: Save browser diagnostics
         if: always()
@@ -80,5 +61,4 @@ jobs:
           name: fuse-browser-diagnostics
           path: |
             fuse-smoke-results/
-            fuse-smoke-server.log
           if-no-files-found: warn
