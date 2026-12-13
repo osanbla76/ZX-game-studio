@@ -71,18 +71,13 @@ jobs:
           export LIBSPECTRUM_CFLAGS="-I/tmp/libspectrum"
           export LIBSPECTRUM_LIBS="/tmp/libspectrum/.libs/libspectrum.a"
           emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
-     
-      - name: Inspect threading and test configuration
-        run: |
-          cd /tmp/fuse
-          grep -nE 'pthread|internal.tests|soundpartitiontest' configure.ac Makefile.am | head -60 || true
-          ./configure --help | grep -iE 'thread|test' || true
 
-      - name: Attempt Fuse WebAssembly compilation
+      - name: Attempt Fuse WebAssembly compilation (main target only)
         run: |
           cd /tmp/fuse
           test -f Makefile
-          emmake make -j2
+          echo 'Building Fuse main target only; avoiding all-am unit test executables.'
+          emmake make -j2 fuse.html
 
       - name: Save investigation revisions
         if: always()
