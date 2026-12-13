@@ -66,7 +66,7 @@ jobs:
       - name: Check libspectrum version
         run: |
           cd /tmp/libspectrum
-          grep -n 'libspectrum_version=' configure.ac
+          grep -n 'libspectrum_version=' configure.ac || true
           grep -nE 'AC_INIT|VERSION' configure.ac | head -20
           echo "Fuse requires libspectrum >= 1.9.0"
       - name: Save investigation revisions
