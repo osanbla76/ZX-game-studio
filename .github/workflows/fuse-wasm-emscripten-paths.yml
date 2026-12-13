@@ -1,0 +1,94 @@
+name: Fuse WebAssembly build with Emscripten paths
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/fuse-integration
+    paths:
+      - ".github/workflows/fuse-wasm-emscripten-paths.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-fuse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '4.0.18'
+
+      - name: Install dependencies and fetch sources
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config
+          git clone --depth 1 https://github.com/fuse-emulator/libspectrum.git /tmp/libspectrum
+          git clone --depth 1 https://github.com/fuse-emulator/fuse.git /tmp/fuse
+          git -C /tmp/fuse rev-parse HEAD
+          git -C /tmp/libspectrum rev-parse HEAD
+
+      - name: Build libspectrum
+        run: |
+          set -e
+          cd /tmp/libspectrum
+          ./autogen.sh
+          CFLAGS='-O2 -pthread' emconfigure ./configure --with-fake-glib --without-libgcrypt --without-libaudiofile --prefix=/tmp/wasm-deps
+          gcc -O2 -o make-perl make-perl.c
+          emmake make -j2
+          test -s .libs/libspectrum.a
+
+      - name: Patch Linux executable path for Emscripten
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('/tmp/fuse/compat/linux/relative_paths.c')
+          s = p.read_text()
+          needle = 'ssize_t retval = readlink( "/proc/self/exe", buffer, bufsize - 1 );'
+          if s.count(needle) != 1:
+              raise SystemExit('Fuse source differs: expected readlink call not found exactly once')
+          replacement = '''#ifdef __EMSCRIPTEN__
+            /* Emscripten has no Linux /proc/self/exe symlink. */
+            if( !getcwd( buffer, bufsize ) ) {
+              ui_error( UI_ERROR_ERROR, "Emscripten getcwd failed: %s", strerror( errno ) );
+              fuse_abort();
+            }
+            return;
+          #else
+            ''' + needle
+          s = s.replace(needle, replacement, 1)
+          closing = "buffer[ retval ] = '\\0';"
+          if s.count(closing) != 1:
+              raise SystemExit('Fuse source differs: expected buffer termination not found')
+          s = s.replace(closing, closing + '\n#endif /* __EMSCRIPTEN__ */', 1)
+          p.write_text(s)
+          print('Patched Linux relative paths for Emscripten')
+          PY
+
+      - name: Configure and compile Fuse
+        run: |
+          set -e
+          cd /tmp/fuse
+          ./autogen.sh
+          export LIBSPECTRUM_CFLAGS='-I/tmp/libspectrum'
+          export LIBSPECTRUM_LIBS='/tmp/libspectrum/.libs/libspectrum.a'
+          CFLAGS='-O2 -pthread' LDFLAGS='-pthread -sINITIAL_MEMORY=134217728' emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
+          emmake make -j2 fuse.html
+          test -s fuse.wasm
+          test -s fuse.js
+          test -s fuse.html
+          test -s fuse.data
+
+      - name: Save patched Fuse WebAssembly build
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuse-wasm-emscripten-paths
+          path: |
+            /tmp/fuse/fuse.html
+            /tmp/fuse/fuse.js
+            /tmp/fuse/fuse.wasm
+            /tmp/fuse/fuse.data
+          if-no-files-found: error
