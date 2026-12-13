@@ -68,6 +68,7 @@ jobs:
       - name: Attempt Fuse WebAssembly configure with null UI
         run: |
           cd /tmp/fuse
+          emmake make -j2
           export LIBSPECTRUM_CFLAGS="-I/tmp/libspectrum"
           export LIBSPECTRUM_LIBS="/tmp/libspectrum/.libs/libspectrum.a"
           emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk
