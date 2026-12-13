@@ -41,23 +41,22 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path('fuse-test/fuse.html')
           s = p.read_text(encoding='utf-8')
-          pattern = r'(preRun\s*:\s*)\[\s*\]'
-          replacement = r'''\g<1>[function() {
-            try {
-              if (!FS.analyzePath('/home').exists) FS.mkdir('/home');
-              if (!FS.analyzePath('/home/web_user').exists) FS.mkdir('/home/web_user');
-              FS.chdir('/home/web_user');
-              console.log('ZX OSpectrum cwd:', FS.cwd());
-            } catch (e) { console.error('ZX OSpectrum cwd setup:', e); throw e; }
-          }]'''
-          s, count = re.subn(pattern, lambda m: re.sub(r'^preRun', 'preRun', replacement).replace('\\g<1>', m.group(1)), s, count=1)
-          if count != 1:
-              raise SystemExit('preRun: [] not found in generated fuse.html; no patch applied')
+          marker = 'Module.setStatus("Downloading...")'
+          if s.count(marker) != 1:
+              raise SystemExit('Expected Module.setStatus marker not found exactly once; inspect generated HTML')
+          hook = ("Module.preRun=[function(){"
+                  "try{"
+                  "if(!FS.analyzePath('/home').exists)FS.mkdir('/home');"
+                  "if(!FS.analyzePath('/home/web_user').exists)FS.mkdir('/home/web_user');"
+                  "FS.chdir('/home/web_user');"
+                  "console.log('ZX OSpectrum cwd:',FS.cwd());"
+                  "}catch(e){console.error('ZX OSpectrum cwd setup:',e);throw e;}"
+                  "}];")
+          s = s.replace(marker, hook + marker, 1)
           p.write_text(s, encoding='utf-8')
-          print('Injected preRun cwd setup into test copy of fuse.html')
+          print('Injected preRun before Module.setStatus in test copy of fuse.html')
           PY
 
       - name: Prepare browser test
@@ -83,4 +82,3 @@ jobs:
             fuse-smoke-results/
             fuse-smoke-server.log
           if-no-files-found: warn
-
