@@ -70,7 +70,7 @@ jobs:
           cd /tmp/fuse
           export LIBSPECTRUM_CFLAGS="-I/tmp/libspectrum"
           export LIBSPECTRUM_LIBS="/tmp/libspectrum/.libs/libspectrum.a"
-          emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk
+          emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
 
       - name: Attempt Fuse WebAssembly compilation
         run: |
