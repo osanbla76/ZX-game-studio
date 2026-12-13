@@ -1,0 +1,44 @@
+name: Fuse browser smoke test (experimental)
+on:
+  push:
+    branches: [feature/fuse-integration]
+    paths:
+      - '.github/workflows/fuse-browser-smoke.yml'
+      - 'tools/fuse-smoke/**'
+      - 'fuse-test/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Fuse test files
+        run: |
+          test -s fuse-test/fuse.html
+          test -s fuse-test/fuse.js
+          test -s fuse-test/fuse.wasm
+          test -s fuse-test/fuse.data
+      - name: Prepare browser test
+        run: |
+          python3 --version
+          npm --version
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test browser initialization
+        run: |
+          python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID || true' EXIT
+          node tools/fuse-smoke/smoke.cjs
+      - name: Save browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuse-browser-diagnostics
+          path: |
+            fuse-smoke-results/
+            fuse-smoke-server.log
+          if-no-files-found: warn
