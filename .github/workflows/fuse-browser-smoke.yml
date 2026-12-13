@@ -18,11 +18,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Checkout test branch
-        uses: actions/checkout@v4
-        with:
-          ref: feature/fuse-integration
-          fetch-depth: 1
+      - name: Fetch SHA-256 repository without actions checkout
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git --version
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          git fetch --depth=1 origin refs/heads/feature/fuse-integration
+          git checkout --detach FETCH_HEAD
+          git remote set-url origin "https://github.com/${REPOSITORY}.git"
 
       - name: Verify Fuse test files
         run: |
@@ -54,4 +61,3 @@ jobs:
             fuse-smoke-results/
             fuse-smoke-server.log
           if-no-files-found: warn
-
