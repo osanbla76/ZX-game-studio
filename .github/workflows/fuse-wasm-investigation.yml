@@ -63,7 +63,7 @@ jobs:
           ./autogen.sh
           ./configure --help > /tmp/fuse-configure-options.txt
           grep -iE 'sdl|gtk|audio|ui|libspectrum' /tmp/fuse-configure-options.txt || true
-           - name: Check libspectrum version
+      - name: Check libspectrum version
         run: |
           cd /tmp/libspectrum
           grep -nE 'AC_INIT|VERSION' configure.ac | head -20
