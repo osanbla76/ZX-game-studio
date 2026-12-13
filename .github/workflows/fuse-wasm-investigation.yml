@@ -29,15 +29,16 @@ jobs:
           git -C /tmp/libspectrum rev-parse HEAD | tee libspectrum-revision.txt
           git -C /tmp/fuse rev-parse HEAD | tee fuse-revision.txt
 
-      - name: Build libspectrum
+      - name: Build libspectrum with matching thread flags
         run: |
           sudo apt-get update
           sudo apt-get install -y autoconf automake libtool pkg-config
           cd /tmp/libspectrum
           ./autogen.sh
-          emconfigure ./configure --with-fake-glib --without-libgcrypt --without-libaudiofile --prefix=/tmp/wasm-deps
+          CFLAGS='-O2 -pthread' emconfigure ./configure --with-fake-glib --without-libgcrypt --without-libaudiofile --prefix=/tmp/wasm-deps
           gcc -O2 -o make-perl make-perl.c
           emmake make -j2
+          test -s .libs/libspectrum.a
 
       - name: Prepare libspectrum artifact
         run: |
@@ -65,19 +66,29 @@ jobs:
           ./configure --help > /tmp/fuse-configure-options.txt
           grep -iE 'sdl|gtk|audio|ui|libspectrum' /tmp/fuse-configure-options.txt || true
 
-      - name: Attempt Fuse WebAssembly configure with null UI
+      - name: Configure Fuse with compatible memory settings
         run: |
           cd /tmp/fuse
-          export LIBSPECTRUM_CFLAGS="-I/tmp/libspectrum"
-          export LIBSPECTRUM_LIBS="/tmp/libspectrum/.libs/libspectrum.a"
-          emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
-
-      - name: Attempt Fuse WebAssembly compilation (main target only)
-        run: |
-          cd /tmp/fuse
+          export LIBSPECTRUM_CFLAGS='-I/tmp/libspectrum'
+          export LIBSPECTRUM_LIBS='/tmp/libspectrum/.libs/libspectrum.a'
+          CFLAGS='-O2 -pthread' LDFLAGS='-pthread -sINITIAL_MEMORY=134217728' emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
           test -f Makefile
-          echo 'Building Fuse main target only; avoiding all-am unit test executables.'
+
+      - name: Compile Fuse main target
+        run: |
+          cd /tmp/fuse
           emmake make -j2 fuse.html
+          test -s fuse.wasm
+
+      - name: Save Fuse build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuse-wasm-experimental
+          path: |
+            /tmp/fuse/fuse.wasm
+            /tmp/fuse/fuse.html
+            /tmp/fuse/fuse.js
+          if-no-files-found: error
 
       - name: Save investigation revisions
         if: always()
