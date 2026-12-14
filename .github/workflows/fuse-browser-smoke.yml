@@ -38,21 +38,19 @@ jobs:
           test -s fuse-test/fuse.wasm
           test -s fuse-test/fuse.data
 
-      - name: Locate Fuse getcwd failure in source
+      - name: Prepare browser test
         run: |
-          set -euo pipefail
-          git clone --depth 1 https://github.com/fuse-emulator/fuse.git /tmp/fuse-source
-          mkdir -p fuse-smoke-results
-          git -C /tmp/fuse-source rev-parse HEAD > fuse-smoke-results/fuse-source-revision.txt
-          grep -R -n -F -C 12 'error getting current working directory' /tmp/fuse-source --include='*.c' --include='*.h' > fuse-smoke-results/getcwd-source.txt || true
-          grep -R -n -E -C 4 'getcwd\(' /tmp/fuse-source --include='*.c' > fuse-smoke-results/getcwd-calls.txt || true
-          if ! test -s fuse-smoke-results/getcwd-source.txt; then
-            echo 'Exact error string not found in source; inspect getcwd-calls.txt' > fuse-smoke-results/diagnosis.txt
-          else
-            echo 'Exact error string found; inspect getcwd-source.txt' > fuse-smoke-results/diagnosis.txt
-          fi
-          cat fuse-smoke-results/diagnosis.txt
-          head -n 100 fuse-smoke-results/getcwd-source.txt || true
+          python3 --version
+          npm --version
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+
+      - name: Test browser initialization
+        run: |
+          python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID || true' EXIT
+          node tools/fuse-smoke/smoke.cjs
 
       - name: Save browser diagnostics
         if: always()
@@ -61,4 +59,5 @@ jobs:
           name: fuse-browser-diagnostics
           path: |
             fuse-smoke-results/
+            fuse-smoke-server.log
           if-no-files-found: warn
