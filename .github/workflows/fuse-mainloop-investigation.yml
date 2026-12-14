@@ -1,0 +1,62 @@
+name: Fuse main loop source investigation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-loop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Fetch upstream Fuse source
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/fuse-emulator/fuse.git /tmp/fuse-source
+          mkdir -p investigation
+          git -C /tmp/fuse-source rev-parse HEAD > investigation/fuse-revision.txt
+
+      - name: Locate startup loop and frame scheduling
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('/tmp/fuse-source')
+          patterns=[r'while\s*\(',r'for\s*\(\s*;\s*;',r'ui_event',r'event_do',r'event_get',r'event_next',r'emscripten_set_main_loop',r'\bfuse_emulation\b',r'\bfuse_main\b']
+          lines=[]
+          for rel in ['fuse.c','ui.c','ui/null/null_ui.c','event.c','timer/timer.c','ui/sdl2/sdl2.c']:
+              p=root/rel
+              if not p.exists():
+                  lines.append(f'FILE NOT FOUND: {rel}')
+                  continue
+              text=p.read_text(errors='replace').splitlines()
+              lines.append(f'\n=== {rel} ({len(text)} lines) ===')
+              matches=[i for i,line in enumerate(text) if any(re.search(pat,line) for pat in patterns)]
+              if not matches:
+                  lines.append('No patterns matched')
+              seen=set()
+              for i in matches[:70]:
+                  for j in range(max(0,i-9),min(len(text),i+12)):
+                      if j not in seen:
+                          lines.append(f'{j+1:5d}: {text[j]}')
+                          seen.add(j)
+          Path('investigation/mainloop-context.txt').write_text('\n'.join(lines))
+          Path('investigation/analysis-notes.txt').write_text(
+              'Source-only diagnosis. No patches applied.\n'
+              'Inspect mainloop-context.txt for a synchronous while/for loop and how it calls events, timers, UI and Z80 execution.\n'
+              'If present, plan a single-frame callback for Emscripten using emscripten_set_main_loop_arg, not a blind string replacement.\n'
+              'null-ui cannot display Spectrum pixels even after a successful loop fix.\n'
+          )
+          PY
+          head -n 65 investigation/mainloop-context.txt
+
+      - name: Upload source investigation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuse-mainloop-investigation
+          path: investigation/
+          if-no-files-found: error
