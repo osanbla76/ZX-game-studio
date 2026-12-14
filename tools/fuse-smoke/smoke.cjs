@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const output = 'fuse-smoke-results';
+const maxMainThreadTaskRatio = 0.5;
 fs.mkdirSync(output, { recursive: true });
 const report = { started: new Date().toISOString(), navigation: null, responses: [], events: [], samples: [], conclusion: 'incomplete' };
 const log = (kind, message) => {
@@ -40,7 +41,11 @@ let browser;
     // Sample in a bounded way. CDP works even when page JavaScript is busy.
     for (let i = 0; i < 5; i++) {
       await delay(3000);
-      const sample = { second: (i + 1) * 3, pageClosed: page.isClosed() };
+      const sample = {
+        second: (i + 1) * 3,
+        monotonicSeconds: Number(process.hrtime.bigint()) / 1e9,
+        pageClosed: page.isClosed()
+      };
       try {
         const metrics = await Promise.race([
           cdp.send('Performance.getMetrics'),
@@ -56,7 +61,11 @@ let browser;
     // Evaluate is intentionally time-boxed: blocked JS must not hang the job.
     try {
       report.pageState = await Promise.race([
-        page.evaluate(() => ({ isolated: crossOriginIsolated, title: document.title, canvas: !!document.querySelector('canvas') })),
+        page.evaluate(() => ({
+          isolated: crossOriginIsolated,
+          title: document.title,
+          started: document.querySelector('#output')?.value.includes('The Free Unix Spectrum Emulator (Fuse) version 1.10.2.') ?? false
+        })),
         delay(2500).then(() => { throw Error('Page JavaScript unresponsive after 2.5 seconds'); })
       ]);
     } catch (e) { report.pageState = { error: e.message }; }
@@ -65,11 +74,33 @@ let browser;
     } catch (e) { log('screenshot', e.message); }
     const loaded = ['fuse.js', 'fuse.data', 'fuse.wasm'].every(n => report.responses.some(r => r.url.includes(n) && r.status === 200));
     const errors = report.events.filter(x => x.kind === 'pageerror' || x.kind === 'page');
-    report.conclusion = !loaded ? 'missing-resources' : errors.length ? 'browser-error' : report.pageState?.error ? 'javascript-unresponsive' : 'browser-responsive-not-emulation-verified';
+    const metricSamples = report.samples.filter(sample =>
+      Number.isFinite(sample.metrics?.TaskDuration) && Number.isFinite(sample.monotonicSeconds));
+    if (metricSamples.length > 1) {
+      const first = metricSamples[0];
+      const last = metricSamples[metricSamples.length - 1];
+      const elapsedSeconds = last.monotonicSeconds - first.monotonicSeconds;
+      const taskDurationSeconds = last.metrics.TaskDuration - first.metrics.TaskDuration;
+      report.mainThread = {
+        elapsedSeconds: +elapsedSeconds.toFixed(3),
+        taskDurationSeconds: +taskDurationSeconds.toFixed(3),
+        taskRatio: +(taskDurationSeconds / elapsedSeconds).toFixed(3)
+      };
+    } else {
+      report.mainThread = { error: 'Insufficient CDP TaskDuration samples' };
+    }
+    report.conclusion = !loaded ? 'missing-resources' :
+      errors.length ? 'browser-error' :
+      report.pageState?.error ? 'javascript-unresponsive' :
+      !report.pageState?.isolated ? 'cross-origin-isolation-missing' :
+      !report.pageState?.started ? 'fuse-not-started' :
+      report.mainThread?.error ? 'main-thread-metrics-unavailable' :
+      report.mainThread.taskRatio > maxMainThreadTaskRatio ? 'main-thread-busy' :
+      'browser-responsive-fuse-started-not-emulation-verified';
     report.finished = new Date().toISOString();
     save();
-    console.log(JSON.stringify({ conclusion: report.conclusion, pageState: report.pageState, responses: report.responses, samples: report.samples, errors }, null, 2));
-    process.exitCode = report.conclusion === 'browser-responsive-not-emulation-verified' ? 0 : 1;
+    console.log(JSON.stringify({ conclusion: report.conclusion, pageState: report.pageState, mainThread: report.mainThread, responses: report.responses, samples: report.samples, errors }, null, 2));
+    process.exitCode = report.conclusion === 'browser-responsive-fuse-started-not-emulation-verified' ? 0 : 1;
   } catch (e) {
     log('fatal', e.stack || e.message); report.conclusion = 'test-error'; save(); console.error(e); process.exitCode = 1;
   } finally {
