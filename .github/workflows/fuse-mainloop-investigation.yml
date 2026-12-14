@@ -2,6 +2,11 @@ name: Fuse main loop source investigation
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/fuse-integration
+    paths:
+      - ".github/workflows/fuse-mainloop-investigation.yml"
 
 permissions:
   contents: read
