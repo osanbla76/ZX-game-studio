@@ -18,20 +18,23 @@ El build probado usó Emscripten 4.0.18, Fuse
 revisiones upstream superficiales; estas revisiones documentan el artefacto
 validado, pero no fijan futuras ejecuciones del workflow.
 
-El smoke test existente está en `.github/workflows/fuse-browser-smoke.yml` y
-`tools/fuse-smoke/smoke.cjs`. Verifica respuestas HTTP 200 para los recursos,
-aislamiento de origen cruzado, el banner de Fuse, una evaluación JavaScript
-responsiva y que `TaskDuration` del hilo principal no exceda el 50 % de una
-ventana medida de 12 segundos. El servidor de prueba entrega
+El smoke test está en `.github/workflows/fuse-browser-smoke.yml` y
+`tools/fuse-smoke/smoke.cjs`; Actions lo ejecuta manualmente o en PRs cuyo
+destino sea `feature/fuse-integration`. Verifica respuestas HTTP 200 para los
+recursos, aislamiento de origen cruzado, el banner de Fuse, una evaluación
+JavaScript responsiva y que `TaskDuration` del hilo principal no exceda el 50 %
+de una ventana medida de 30 segundos. También falla si detecta `Aborted()`.
+El informe, los mensajes del navegador y el log del servidor se guardan como
+artefacto de Actions. El servidor de prueba entrega
 `Cross-Origin-Opener-Policy: same-origin` y
 `Cross-Origin-Embedder-Policy: require-corp`, necesarios para el runtime con
 hilos de Emscripten.
 
-En la comprobación manual con Chromium sandboxed, como usuario sin privilegios,
-Fuse mostró su banner, `crossOriginIsolated` fue `true`, la evaluación respondió
-y `TaskDuration` aumentó 0,093 s en 12,007 s (ratio 0,008). Esto demuestra que
-esa build no monopolizó Chromium durante la prueba; no demuestra emulación
-jugable.
+La comprobación manual anterior con Chromium sandboxed duró 12,007 segundos:
+Fuse mostró su banner, `crossOriginIsolated` fue `true`, la evaluación
+respondió y `TaskDuration` aumentó 0,093 s (ratio 0,008). La validación
+automática de 30 segundos registra el resultado completo en el artefacto de
+Actions; no demuestra emulación jugable.
 
 El build usa null UI. No se verificaron vídeo Spectrum, teclado, sonido, ROM,
 carga de cintas/discos ni ejecución de juegos. La interfaz publicada no se

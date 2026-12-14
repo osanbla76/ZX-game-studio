@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const output = 'fuse-smoke-results';
 const maxMainThreadTaskRatio = 0.5;
+const sampleIntervalMs = 3000;
+const sampleCount = 10;
 fs.mkdirSync(output, { recursive: true });
 const report = { started: new Date().toISOString(), navigation: null, responses: [], events: [], samples: [], conclusion: 'incomplete' };
 const log = (kind, message) => {
@@ -14,7 +16,7 @@ const save = () => fs.writeFileSync(path.join(output, 'report.json'), JSON.strin
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let browser;
 (async () => {
-  const watchdog = setTimeout(() => { log('watchdog', 'Global 45-second limit reached'); report.conclusion = 'timeout'; save(); process.exit(2); }, 45000);
+  const watchdog = setTimeout(() => { log('watchdog', 'Global 75-second limit reached'); report.conclusion = 'timeout'; save(); process.exit(2); }, 75000);
   watchdog.unref();
   try {
     browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
@@ -39,10 +41,16 @@ let browser;
       log('navigation', e.message);
     }
     // Sample in a bounded way. CDP works even when page JavaScript is busy.
-    for (let i = 0; i < 5; i++) {
-      await delay(3000);
+    let baselineTaskDuration;
+    try {
+      const baseline = await cdp.send('Performance.getMetrics');
+      baselineTaskDuration = baseline.metrics.find(x => x.name === 'TaskDuration')?.value;
+    } catch (e) { log('cdp-baseline', e.message); }
+    const samplingStartedAt = Number(process.hrtime.bigint()) / 1e9;
+    for (let i = 0; i < sampleCount; i++) {
+      await delay(sampleIntervalMs);
       const sample = {
-        second: (i + 1) * 3,
+        second: (i + 1) * sampleIntervalMs / 1000,
         monotonicSeconds: Number(process.hrtime.bigint()) / 1e9,
         pageClosed: page.isClosed()
       };
@@ -74,13 +82,14 @@ let browser;
     } catch (e) { log('screenshot', e.message); }
     const loaded = ['fuse.js', 'fuse.data', 'fuse.wasm'].every(n => report.responses.some(r => r.url.includes(n) && r.status === 200));
     const errors = report.events.filter(x => x.kind === 'pageerror' || x.kind === 'page');
+    report.abortedErrors = report.events.filter(x =>
+      /\bAborted\s*\(\s*\)|\bAborted(?:!|:)/i.test(x.message));
     const metricSamples = report.samples.filter(sample =>
       Number.isFinite(sample.metrics?.TaskDuration) && Number.isFinite(sample.monotonicSeconds));
-    if (metricSamples.length > 1) {
-      const first = metricSamples[0];
+    if (metricSamples.length === sampleCount && Number.isFinite(baselineTaskDuration)) {
       const last = metricSamples[metricSamples.length - 1];
-      const elapsedSeconds = last.monotonicSeconds - first.monotonicSeconds;
-      const taskDurationSeconds = last.metrics.TaskDuration - first.metrics.TaskDuration;
+      const elapsedSeconds = last.monotonicSeconds - samplingStartedAt;
+      const taskDurationSeconds = last.metrics.TaskDuration - baselineTaskDuration;
       report.mainThread = {
         elapsedSeconds: +elapsedSeconds.toFixed(3),
         taskDurationSeconds: +taskDurationSeconds.toFixed(3),
@@ -91,15 +100,17 @@ let browser;
     }
     report.conclusion = !loaded ? 'missing-resources' :
       errors.length ? 'browser-error' :
+      report.abortedErrors.length ? 'fuse-aborted' :
       report.pageState?.error ? 'javascript-unresponsive' :
       !report.pageState?.isolated ? 'cross-origin-isolation-missing' :
       !report.pageState?.started ? 'fuse-not-started' :
+      report.samples.length !== sampleCount ? 'incomplete-30-second-sampling' :
       report.mainThread?.error ? 'main-thread-metrics-unavailable' :
       report.mainThread.taskRatio > maxMainThreadTaskRatio ? 'main-thread-busy' :
       'browser-responsive-fuse-started-not-emulation-verified';
     report.finished = new Date().toISOString();
     save();
-    console.log(JSON.stringify({ conclusion: report.conclusion, pageState: report.pageState, mainThread: report.mainThread, responses: report.responses, samples: report.samples, errors }, null, 2));
+    console.log(JSON.stringify({ conclusion: report.conclusion, pageState: report.pageState, mainThread: report.mainThread, responses: report.responses, samples: report.samples, errors, abortedErrors: report.abortedErrors }, null, 2));
     process.exitCode = report.conclusion === 'browser-responsive-fuse-started-not-emulation-verified' ? 0 : 1;
   } catch (e) {
     log('fatal', e.stack || e.message); report.conclusion = 'test-error'; save(); console.error(e); process.exitCode = 1;

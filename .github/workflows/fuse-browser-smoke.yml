@@ -4,6 +4,9 @@ on:
   push:
     branches: [feature/fuse-integration]
     paths: ['.github/workflows/fuse-browser-smoke.yml', 'fuse-test/**', 'tools/fuse-smoke/**']
+  pull_request:
+    branches: [feature/fuse-integration]
+    paths: ['.github/workflows/fuse-browser-smoke.yml', 'fuse-test/**', 'tools/fuse-smoke/**']
 permissions:
   contents: read
 jobs:
@@ -20,7 +23,7 @@ jobs:
           set -euo pipefail
           git init --object-format=sha256 .
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
-          timeout 90s git fetch --depth=1 origin refs/heads/feature/fuse-integration
+          timeout 90s git fetch --depth=1 origin "${GITHUB_REF}"
           git checkout --detach FETCH_HEAD
           git remote set-url origin "https://github.com/${REPOSITORY}.git"
       - name: Verify Fuse files
