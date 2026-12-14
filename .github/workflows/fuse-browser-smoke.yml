@@ -1,58 +1,47 @@
-name: Fuse browser smoke test (experimental)
-
+name: Fuse browser smoke test (bounded diagnostics)
 on:
   workflow_dispatch:
   push:
-    branches:
-      - feature/fuse-integration
-    paths:
-      - '.github/workflows/fuse-browser-smoke.yml'
-      - 'tools/fuse-smoke/**'
-      - 'fuse-test/**'
-
+    branches: [feature/fuse-integration]
+    paths: ['.github/workflows/fuse-browser-smoke.yml', 'fuse-test/**', 'tools/fuse-smoke/**']
 permissions:
   contents: read
-
 jobs:
   browser-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
-      - name: Fetch SHA-256 repository without actions checkout
+      - name: Fetch SHA-256 repository
+        timeout-minutes: 2
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          git --version
           git init --object-format=sha256 .
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
-          git fetch --depth=1 origin refs/heads/feature/fuse-integration
+          timeout 90s git fetch --depth=1 origin refs/heads/feature/fuse-integration
           git checkout --detach FETCH_HEAD
           git remote set-url origin "https://github.com/${REPOSITORY}.git"
-
-      - name: Verify Fuse test files
+      - name: Verify Fuse files
         run: |
-          test -s fuse-test/fuse.html
-          test -s fuse-test/fuse.js
-          test -s fuse-test/fuse.wasm
-          test -s fuse-test/fuse.data
-
-      - name: Prepare browser test
+          for f in fuse.html fuse.js fuse.wasm fuse.data; do test -s "fuse-test/$f" || exit 1; done
+      - name: Prepare Chromium
+        timeout-minutes: 6
         run: |
-          python3 --version
-          npm --version
-          npm install --no-save playwright@1.58.2
-          npx playwright install --with-deps chromium
-
-      - name: Test browser initialization
+          set -euo pipefail
+          timeout 120s npm install --no-save playwright@1.58.2
+          timeout 180s npx playwright install --with-deps chromium
+      - name: Browser initialization
+        timeout-minutes: 2
         run: |
+          set -euo pipefail
+          mkdir -p fuse-smoke-results
           python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
           SERVER_PID=$!
-          trap 'kill $SERVER_PID || true' EXIT
-          node tools/fuse-smoke/smoke.cjs
-
-      - name: Save browser diagnostics
+          trap 'kill "$SERVER_PID" || true' EXIT
+          timeout 85s node tools/fuse-smoke/smoke.cjs
+      - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
