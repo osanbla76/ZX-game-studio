@@ -1,12 +1,14 @@
 name: Fuse WebAssembly nonblocking main loop experiment
 
 on:
+  workflow_dispatch:
   push:
-    branches:
-      - feature/fuse-integration
+    branches: [feature/fuse-integration]
     paths:
       - '.github/workflows/fuse-wasm-mainloop-experimental.yml'
-  workflow_dispatch:
+      - 'tools/fuse-smoke/patch_fuse_emscripten.py'
+      - 'tools/fuse-smoke/instrumentar_video_fuse.py'
+      - 'tools/fuse-smoke/build_fuse_wasm.sh'
 
 permissions:
   contents: read
@@ -16,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - name: Fetch SHA-256 test branch
+      - name: Fetch SHA-256 development branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
@@ -28,58 +30,70 @@ jobs:
           git checkout --detach FETCH_HEAD
           git remote set-url origin "https://github.com/${REPOSITORY}.git"
 
-      - name: Verify build inputs and ROM availability
+      - name: Preflight scripts and apply instrumentation
+        run: |
+          set -euo pipefail
+          for f in patch_fuse_emscripten.py instrumentar_video_fuse.py build_fuse_wasm.sh; do
+            test -s "tools/fuse-smoke/$f"
+          done
+          python3 -m py_compile tools/fuse-smoke/patch_fuse_emscripten.py tools/fuse-smoke/instrumentar_video_fuse.py
+          bash -n tools/fuse-smoke/build_fuse_wasm.sh
+          python3 tools/fuse-smoke/instrumentar_video_fuse.py tools/fuse-smoke/patch_fuse_emscripten.py
+          python3 -m py_compile tools/fuse-smoke/patch_fuse_emscripten.py
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('tools/fuse-smoke/patch_fuse_emscripten.py').read_text()
+          for token in ('zx_plot8_calls', 'zx_pixel_writes', 'zx_frame_end_calls', 'plot8Calls:', 'pixelWrites:', 'frameEndCalls:'):
+              assert token in s, f'Missing instrumentation: {token}'
+          print('Instrumentation present in patched source generator')
+          PY
+
+      - name: Prepare private ROM
         env:
           ZX48_ROM_BASE64: ${{ secrets.ZX48_ROM_BASE64 }}
         run: |
           set -euo pipefail
-          test -s tools/fuse-smoke/patch_fuse_emscripten.py
-          test -s tools/fuse-smoke/build_fuse_wasm.sh
-          python3 -m py_compile tools/fuse-smoke/patch_fuse_emscripten.py
-          bash -n tools/fuse-smoke/build_fuse_wasm.sh
-          if [ -z "$ZX48_ROM_BASE64" ]; then
-            echo 'ERROR: Configure repository secret ZX48_ROM_BASE64 with a legally obtained 16 KiB ZX Spectrum 48K ROM.'
-            echo 'No ROM is committed or downloaded automatically.'
-            exit 1
-          fi
+          test -n "$ZX48_ROM_BASE64" || { echo 'Missing ZX48_ROM_BASE64 secret'; exit 1; }
           mkdir -p roms
           printf '%s' "$ZX48_ROM_BASE64" | base64 --decode > roms/48.rom
           test "$(wc -c < roms/48.rom | tr -d ' ')" -eq 16384
-          echo 'ROM length verified: 16384 bytes; ROM contents are not printed.'
+          echo 'Private 48K ROM size validated'
 
       - name: Install Emscripten
         uses: mymindstorm/setup-emsdk@v14
         with:
           version: '4.0.18'
 
-      - name: Install dependencies
+      - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y autoconf automake libtool pkg-config
 
-      - name: Instrument Fuse video
-        run: |
-          python3 tools/fuse-smoke/instrumentar_video_fuse.py tools/fuse-smoke/patch_fuse_emscripten.py
-
-      - name: Build patched Fuse from recovered scripts
+      - name: Build instrumented Fuse
         run: |
           set -euo pipefail
           bash tools/fuse-smoke/build_fuse_wasm.sh
+          for f in fuse.html fuse.js fuse.wasm fuse.data; do test -s "/tmp/fuse/$f"; done
 
-      - name: Stage build output
-        if: success()
+      - name: Verify instrumented generated JavaScript
         run: |
           set -euo pipefail
-          mkdir -p fuse-build-output
-          for f in fuse.html fuse.js fuse.wasm fuse.data; do
-            test -s "/tmp/fuse/$f"
-            cp "/tmp/fuse/$f" fuse-build-output/
-          done
+          python3 - <<'PY'
+          from pathlib import Path
+          js=Path('/tmp/fuse/fuse.js').read_text(errors='replace')
+          for token in ('plot8Calls', 'pixelWrites', 'frameEndCalls'):
+              if token not in js: raise SystemExit(f'Missing generated telemetry: {token}')
+          print('Generated JS contains all three telemetry fields')
+          PY
 
-      - name: Upload build artifacts
-        if: success()
+      - name: Stage build output
+        run: |
+          mkdir -p fuse-build-output
+          cp /tmp/fuse/fuse.html /tmp/fuse/fuse.js /tmp/fuse/fuse.wasm /tmp/fuse/fuse.data fuse-build-output/
+
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fuse-48k-experimental-build
+          name: fuse-48k-instrumented-build
           path: fuse-build-output/
           if-no-files-found: error
