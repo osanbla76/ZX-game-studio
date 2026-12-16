@@ -57,6 +57,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y autoconf automake libtool pkg-config
 
+      - name: Instrument Fuse video
+        run: |
+          python3 tools/fuse-smoke/instrumentar_video_fuse.py tools/fuse-smoke/patch_fuse_emscripten.py
+
       - name: Build patched Fuse from recovered scripts
         run: |
           set -euo pipefail
