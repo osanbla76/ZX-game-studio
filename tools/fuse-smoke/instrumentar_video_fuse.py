@@ -39,11 +39,10 @@ one(r'(tstates\s*,\s*\n\s*!strcmp\(\s*machine_current->id\s*,\s*"48"\s*\)\s*)\);
 
 # Instrument the original null UI C source at patch application time.
 # The target anchor is inside patch_null_ui, immediately before def main.
-anchor = re.compile(r'(?m)^(\s*)path\.write_text\(source\)\s*\n\s*\ndef main\(\) -> None:')
-match = anchor.search(s)
-if not match:
+anchor = " path.write_text(source)\n\ndef main() -> None:"
+if s.count(anchor) != 1:
     raise SystemExit('patch_null_ui final write anchor missing; file unchanged')
-block = ''' # Count actual framebuffer writes without changing their values.
+block = """ # Count framebuffer writes and plot8 calls without altering pixel values.
  pixel_anchor = "framebuffer[y * framebuffer_width + x] = colour;"
  if source.count(pixel_anchor) != 1:
   raise SystemExit("set_pixel write anchor missing or ambiguous")
@@ -55,12 +54,12 @@ block = ''' # Count actual framebuffer writes without changing their values.
  guard = "if( !framebuffer ) return;"
  plot_pos = source.find(guard, plot_start)
  if plot_pos < 0:
-  raise SystemExit("plot8 guard missing")
+  raise SystemExit("uidisplay_plot8 guard missing")
  source = source[:plot_pos] + "zx_plot8_calls++;\\n " + source[plot_pos:]
  path.write_text(source)
 
-def main() -> None:'''
-s = s[:match.start()] + block + s[match.end():]
+def main() -> None:"""
+s = s.replace(anchor, block, 1)
 ast.parse(s, filename=str(p))
 p.write_text(s, encoding='utf-8')
 print('Instrumentation patched:', p)
