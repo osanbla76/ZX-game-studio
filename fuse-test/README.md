@@ -31,17 +31,16 @@ compilados. La prueba integrada usa programas TAP/TZX y snapshots sintéticos,
 verifica la matriz de teclado, la progresión de CPU y la salida real del
 Canvas, y guarda un informe y una captura.
 
-La ejecución 50102195335 verificó vídeo, CPU, controles y salida de programas
-restaurados desde snapshots. Para TAP/TZX verificó solamente la aceptación
-de los archivos, no su reproducción. La prueba ampliada genera dos programas
-BASIC originales con autoarranque, espera por separado que cada uno cambie el
-color del borde y guarda capturas; esta ampliación aún necesita verificarse
-con un build nuevo. También corrige el TZX sintético anterior, que incluía por
-error los dos bytes de longitud del TAP dentro de cada bloque. Fuse reinicia
-la máquina y usa su mecanógrafo automático para introducir `LOAD ""`; las
-trampas de cinta están activadas por defecto. Esta prueba no demuestra
-reproducción por señal ni compatibilidad con todas las codificaciones o
-protecciones TZX.
+La ejecución 50108281938 pasó ambos smokes con un build nuevo: comprobó vídeo,
+CPU, controles, salida de snapshots y ejecución de programas TAP y TZX.
+La prueba genera dos programas BASIC originales con autoarranque y comprueba
+por separado sus cambios de color del borde; el artefacto de diagnóstico
+incluye informes y capturas. También corrige el TZX sintético anterior, que
+incluía por error los dos bytes de longitud del TAP dentro de cada bloque.
+Fuse reinicia la máquina y usa su mecanógrafo automático para introducir
+`LOAD ""`; las trampas de cinta están activadas por defecto. Esta prueba no
+demuestra reproducción por señal ni compatibilidad con todas las
+codificaciones o protecciones TZX.
 
 ## Preparación para otros modelos
 
@@ -66,6 +65,6 @@ esta integración: prepara automáticamente sus propias dependencias y usa
 binarios antiguos sin el manifiesto exigido por el smoke consolidado. No debe
 ejecutarse para verificar el vídeo 48K.
 
-**Estado:** la integración 48K anterior pasó ambos smokes en la ejecución
-50102195335. La ejecución efectiva de cintas y los modelos adicionales aún
-no se han demostrado.
+**Estado:** la integración 48K y los programas de prueba TAP/TZX pasaron
+ambos smokes en la ejecución 50108281938. Los modelos adicionales aún no
+están integrados ni validados.
