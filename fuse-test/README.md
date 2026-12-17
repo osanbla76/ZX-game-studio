@@ -31,8 +31,9 @@ compilados. La prueba integrada usa programas TAP/TZX y snapshots sintéticos,
 verifica la matriz de teclado, la progresión de CPU y la salida real del
 Canvas, y guarda un informe y una captura.
 
-La ejecución 50108281938 pasó ambos smokes con un build nuevo: comprobó vídeo,
-CPU, controles, salida de snapshots y ejecución de programas TAP y TZX.
+La ejecución 50153148324 pasó ambos smokes con un build nuevo: comprobó vídeo,
+CPU, controles, salida de snapshots y ejecución de programas TAP y TZX en los
+dos modos.
 La prueba genera dos programas BASIC originales con autoarranque y comprueba
 por separado sus cambios de color del borde; el artefacto de diagnóstico
 incluye informes y capturas. También corrige el TZX sintético anterior, que
@@ -52,10 +53,12 @@ normal. Si un cargador es incompatible con el modo rápido, se puede seleccionar
 el auténtico y volver a abrir la cinta. Insertar el archivo no garantiza que
 el programa haya terminado de cargar; hay que comprobar la pantalla.
 
-La prueba ampliada está preparada para medir los dos modos con programas BASIC
-originales y comprobar por separado ejecución, estado de reproducción y
-velocidad posterior. Estos cambios todavía necesitan compilarse y validarse en
-el workflow; la ejecución 50108281938 no los verificó.
+La prueba ampliada usa programas BASIC originales y comprueba por separado la
+ejecución y el estado de reproducción. En esa ejecución el smoke midió 245 ms
+para TAP rápido y 228 ms para TZX rápido; en modo auténtico midió 10,398 ms
+para TAP y 10,397 ms para TZX. La velocidad volvió a 49.98 fotogramas/s después
+de la carga rápida. Son mediciones de esos programas y ese runner, no garantías
+para otros archivos o equipos.
 
 ## Preparación para otros modelos
 
@@ -80,6 +83,6 @@ esta integración: prepara automáticamente sus propias dependencias y usa
 binarios antiguos sin el manifiesto exigido por el smoke consolidado. No debe
 ejecutarse para verificar el vídeo 48K.
 
-**Estado:** la integración 48K y los programas de prueba TAP/TZX pasaron
-ambos smokes en la ejecución 50108281938. Los modelos adicionales aún no
-están integrados ni validados.
+**Estado:** la integración 48K y las pruebas de cinta en ambos modos pasaron
+ambos smokes en la ejecución 50153148324. Los modelos adicionales aún no están
+integrados ni validados.
