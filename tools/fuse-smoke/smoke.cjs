@@ -21,13 +21,20 @@ let browser;
   try {
     if (!manifestPath) throw new Error('FUSE_BUILD_MANIFEST must identify the newly built assets');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    // Only the isolated CI runner may disable the sandbox, and only while the
+    // page is restricted to the local server that serves the freshly built Fuse.
+    const noSandbox = process.env.FUSE_SMOKE_NO_SANDBOX === '1';
     browser = await chromium.launch({
       headless: true,
       executablePath: process.env.FUSE_CHROMIUM_PATH || undefined,
       args: ['--disable-dev-shm-usage'],
-      ignoreDefaultArgs: ['--no-sandbox']
+      chromiumSandbox: !noSandbox,
+      ...(noSandbox ? {} : { ignoreDefaultArgs: ['--no-sandbox'] })
     });
+    report.chromiumSandbox = !noSandbox;
     const context = await browser.newContext();
+    await context.route('**/*', route =>
+      route.request().url().startsWith(`${baseURL}/`) ? route.continue() : route.abort());
     const page = await context.newPage();
     const responseTasks = [];
     page.on('pageerror', e => report.errors.push(e.message));

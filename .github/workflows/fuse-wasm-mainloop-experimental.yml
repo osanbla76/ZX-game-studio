@@ -104,6 +104,7 @@ jobs:
           FUSE_BUILD_MANIFEST: ${{ runner.temp }}/fuse-48k-build/fuse/fuse-build-manifest.json
           FUSE_SMOKE_PORT: '18765'
           FUSE_SMOKE_URL: http://127.0.0.1:18765
+          FUSE_SMOKE_NO_SANDBOX: '1'
         run: |
           set -euo pipefail
           python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
