@@ -121,6 +121,7 @@ jobs:
           mkdir -p "$preview/fuse-test/runtime"
           git archive "$GITHUB_SHA" index.html sw.js manifest.webmanifest logo.jpg icon-192.png icon-512.png fuse-test/fuse-browser.js | tar -x -C "$preview"
           cp "$FUSE_BUILD_ROOT/fuse/fuse.js" "$FUSE_BUILD_ROOT/fuse/fuse.wasm" "$FUSE_BUILD_ROOT/fuse/fuse.data" "$preview/fuse-test/runtime/"
+          cp "$FUSE_BUILD_ROOT/fuse/fuse-build-manifest.json" "$preview/fuse-test/runtime/"
           cp "$FUSE_BUILD_ROOT/fuse/COPYING" "$preview/FUSE-COPYING.txt"
           cp "$FUSE_BUILD_ROOT/libspectrum/COPYING" "$preview/LIBSPECTRUM-COPYING.txt"
           python3 - <<'PY'
@@ -151,6 +152,7 @@ jobs:
           No ROMs or games are included. Files stay in your browser.
           Select TAP, TZX, SNA or Z80 files using Cargar archivo.
           Fast tape loading is the default; authentic loading is selectable.
+          Runtime SHA-256 hashes are in fuse-test/runtime/fuse-build-manifest.json.
           Stop the local server with Ctrl+C.
 
           Fuse source: https://github.com/fuse-emulator/fuse/tree/1f77e1d49e69d898e37b626eb55b5b5fc0134702
@@ -246,15 +248,38 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import hashlib
+          import json
           import os
           import zipfile
           from pathlib import Path
           root = Path(os.environ["RUNNER_TEMP"]) / "zx-ospectrum-preview-0.1"
           target = Path(os.environ["RUNNER_TEMP"]) / "zx-ospectrum-preview-0.1.zip"
+          runtime = root / "fuse-test/runtime"
+          manifest = json.loads((runtime / "fuse-build-manifest.json").read_text())
+          if manifest.get("romEmbedded") is not False:
+              raise SystemExit("Build manifest does not confirm a ROM-free runtime")
+          for name in ("fuse.js", "fuse.wasm", "fuse.data"):
+              digest = hashlib.sha256((runtime / name).read_bytes()).hexdigest()
+              if digest != manifest["assets"][name]:
+                  raise SystemExit(f"Preview hash differs from build manifest: {name}")
+              for report_name in ("app-report.json", "app-128-report.json"):
+                  report = json.loads((Path("fuse-smoke-results") / report_name).read_text())
+                  if report["conclusion"] != "passed" or report["assets"][name]["sha256"] != digest:
+                      raise SystemExit(f"Preview differs from tested assets: {report_name} {name}")
+          files = sorted(file for file in root.rglob("*") if file.is_file())
+          if any(file.suffix.lower() == ".rom" for file in files):
+              raise SystemExit("ROM file found in preview package")
           with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-              for file in sorted(root.rglob("*")):
-                  if file.is_file():
-                      archive.write(file, file.relative_to(root))
+              for file in files:
+                  archive.write(file, file.relative_to(root))
+          with zipfile.ZipFile(target) as archive:
+              for name in ("fuse.js", "fuse.wasm", "fuse.data"):
+                  digest = hashlib.sha256(archive.read(f"fuse-test/runtime/{name}")).hexdigest()
+                  if digest != manifest["assets"][name]:
+                      raise SystemExit(f"Packaged asset hash mismatch: {name}")
+              if json.loads(archive.read("fuse-test/runtime/fuse-build-manifest.json")) != manifest:
+                  raise SystemExit("Packaged manifest mismatch")
           PY
 
       - name: Upload verified local preview
