@@ -150,6 +150,7 @@ function testZ80Snapshot() {
 
     await page.locator('#mode').selectOption('keyboard');
     const virtualKey = page.locator('#keyboard [data-key="Q"]');
+    await virtualKey.scrollIntoViewIfNeeded();
     const box = await virtualKey.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -162,6 +163,7 @@ function testZ80Snapshot() {
     const sevenRow = () => page.evaluate(() => window.Module._fuse_browser_keyboard_row(4));
     const capsBaseline = await capsRow();
     const sevenBaseline = await sevenRow();
+    await page.locator('[data-key="ARRIBA"]').scrollIntoViewIfNeeded();
     const joy = await page.locator('[data-key="ARRIBA"]').boundingBox();
     await page.mouse.move(joy.x + joy.width / 2, joy.y + joy.height / 2);
     await page.mouse.down();
