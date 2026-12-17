@@ -3,7 +3,7 @@ name: Fuse WebAssembly nonblocking main loop experiment
 on:
   workflow_dispatch:
   push:
-    branches: [feature/fuse-integration]
+    branches: [feature/fuse-integration, copilot/fuse-48k-consolidated]
     paths:
       - '.github/workflows/fuse-wasm-mainloop-experimental.yml'
       - 'tools/fuse-smoke/patch_fuse_emscripten.py'
