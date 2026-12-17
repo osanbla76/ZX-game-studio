@@ -273,6 +273,12 @@
   window.Module = {
     canvas,
     noInitialRun: true,
+    locateFile(path, prefix) {
+      if (path === 'fuse.data' || path === 'fuse.wasm') {
+        return new URL(path, new URL('./fuse-test/runtime/', document.baseURI)).href;
+      }
+      return prefix + path;
+    },
     print: text => setStatus(inputStatus, String(text)),
     printErr: text => setStatus(inputStatus, String(text)),
     onRuntimeInitialized() {

@@ -100,6 +100,7 @@ function testZ80Snapshot() {
       if (!['fuse.js', 'fuse.wasm', 'fuse.data'].includes(name)) return;
       responseTasks.push((async () => {
         report.assets[name] = {
+          url: response.url(),
           status: response.status(),
           sha256: crypto.createHash('sha256').update(await response.body()).digest('hex')
         };
@@ -114,7 +115,8 @@ function testZ80Snapshot() {
     await Promise.all(responseTasks);
     check('freshRomFreeAssets', manifest.romEmbedded === false &&
       ['fuse.js', 'fuse.wasm', 'fuse.data'].every(name =>
-        report.assets[name]?.status === 200 && report.assets[name].sha256 === manifest.assets[name]));
+        report.assets[name]?.url === `${baseURL}/fuse-test/runtime/${name}` &&
+        report.assets[name].status === 200 && report.assets[name].sha256 === manifest.assets[name]));
     const sampleCanvas = () => page.evaluate(() => {
       const { data } = document.querySelector('#canvas').getContext('2d').getImageData(0, 0, 320, 240);
       let hash = 2166136261;
