@@ -52,12 +52,13 @@ EM_JS(void, fuse_browser_present,
   context.putImageData(image, 0, 0);
 
   if( !Module.fuse48RomInfo ) {
-    const rom = FS.readFile("/roms/48.rom");
+    const roms = (Module.zxRomPaths || ["/roms/48.rom"]).map(path => FS.readFile(path));
     let romHash = 2166136261;
-    for( let i = 0; i < rom.length; i++ )
-      romHash = Math.imul(romHash ^ rom[i], 16777619) >>> 0;
+    for( const rom of roms )
+      for( let i = 0; i < rom.length; i++ )
+        romHash = Math.imul(romHash ^ rom[i], 16777619) >>> 0;
     Module.fuse48RomInfo = {
-      bytes: rom.length,
+      bytes: roms.reduce((sum, rom) => sum + rom.length, 0),
       fnv1a: romHash.toString(16).padStart(8, "0")
     };
   }
@@ -135,6 +136,48 @@ def patch_main_loop(root: Path) -> None:
         '''#ifdef __EMSCRIPTEN__
 uint32_t zx_browser_key_events, zx_browser_file_loads;
 int zx_browser_last_load_result;
+static int zx_browser_paused;
+static int zx_browser_clock_reset;
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_pause( int paused )
+{
+  if( paused != 0 && paused != 1 ) return 1;
+  zx_browser_paused = paused;
+  zx_browser_clock_reset = 1;
+  return 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_memory_read( int address )
+{
+  if( !zx_browser_paused || address < 0 || address > 0xffff ) return -1;
+  return readbyte_internal( address );
+}
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_memory_bank( int address )
+{
+  memory_page *page;
+  if( !zx_browser_paused || address < 0 || address > 0xffff ) return -2;
+  page = &memory_map_read[ address >> MEMORY_PAGE_SIZE_LOGARITHM ];
+  return page->source == memory_source_ram ? page->page_num : -1;
+}
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_memory_write( int address, int value )
+{
+  memory_page *read_page, *write_page;
+  if( !zx_browser_paused || address < 0 || address > 0xffff ||
+      value < 0 || value > 0xff ) return 1;
+  read_page = &memory_map_read[ address >> MEMORY_PAGE_SIZE_LOGARITHM ];
+  write_page = &memory_map_write[ address >> MEMORY_PAGE_SIZE_LOGARITHM ];
+  if( read_page->source != memory_source_ram ||
+      write_page->source != memory_source_ram || !write_page->writable ||
+      read_page->page != write_page->page ) return 1;
+  writebyte_internal( address, value );
+  return 0;
+}
 
 EMSCRIPTEN_KEEPALIVE void
 fuse_browser_key_press( int key )
@@ -238,6 +281,17 @@ fuse_browser_frame( void )
   if( fuse_exiting ) {
     emscripten_cancel_main_loop();
     return;
+  }
+  if( zx_browser_paused ) {
+    previous_time = credit = 0;
+    was_fast = 0;
+    return;
+  }
+  if( zx_browser_clock_reset ) {
+    previous_time = now;
+    credit = 0;
+    was_fast = 0;
+    zx_browser_clock_reset = 0;
   }
   fast = settings_current.fastload && timer_fastloading_active();
   if( !previous_time || was_fast ) previous_time = now;
@@ -415,7 +469,7 @@ def patch_web_package(root: Path) -> None:
         "fuse_LDFLAGS += --preload-file emscripten-data@/",
         """fuse_LDFLAGS += --preload-file emscripten-data@/
 fuse_LDFLAGS += -sEXPORTED_RUNTIME_METHODS=callMain,FS,HEAPU8
-fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_tape_state,_fuse_browser_load_buffer""",
+fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_tape_state,_fuse_browser_load_buffer,_fuse_browser_pause,_fuse_browser_memory_read,_fuse_browser_memory_bank,_fuse_browser_memory_write""",
         "Fuse runtime and browser bridge linker exports",
     )
     path.write_text(source)

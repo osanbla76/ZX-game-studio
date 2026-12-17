@@ -41,6 +41,7 @@
   document.head.appendChild(screenStyle);
 
   const gameInput = document.getElementById('game');
+  const modelSelect = document.getElementById('model');
   const inputStatus = document.getElementById('inputStatus');
   const fileStatus = document.getElementById('fileStatus');
   const tapeLabel = document.createElement('label');
@@ -59,6 +60,9 @@
   let romBytes = null;
   let runtimeReady = false;
   let emulatorStarted = false;
+  let paused = false;
+  let activeModel = '48';
+  let romSequence = 0;
   let tapeTimer = null;
   let loadSequence = 0;
   const pointerKeys = new Map();
@@ -193,27 +197,50 @@
     startButton.disabled = !runtimeReady || !romBytes || emulatorStarted;
   }
 
+  function selectedModel() {
+    return modelSelect.selectedIndex === 3 ? '128' : '48';
+  }
+
+  function updateRomPrompt() {
+    const model = selectedModel();
+    const size = model === '128' ? '32.768' : '16.384';
+    const detail = model === '128' ? ' (ROM 0 seguida de ROM 1)' : '';
+    screenPrompt.setAttribute('aria-label', `Iniciar Spectrum ${model}K`);
+    canvas.setAttribute('aria-label', `Pantalla emulada ZX Spectrum ${model}K`);
+    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
+    romLabel.firstChild.textContent = `ROM Spectrum ${model}K (${size} bytes${detail}) `;
+    romInput.setAttribute('aria-label', `Seleccionar ROM local Spectrum ${model}K`);
+    startButton.textContent = `Iniciar Spectrum ${model}K`;
+  }
+
   romInput.addEventListener('change', async () => {
     const file = romInput.files?.[0];
+    const model = selectedModel();
+    const sequence = ++romSequence;
     romBytes = null;
+    updateStartButton();
     if (!file) {
-      setStatus(romStatus, 'Selecciona una ROM Spectrum 48K local para iniciar.');
+      setStatus(romStatus, `Selecciona una ROM Spectrum ${model}K local para iniciar.`);
       updateStartButton();
       return;
     }
-    if (!file.name.toLowerCase().endsWith('.rom') || file.size !== 16384) {
-      setStatus(romStatus, 'La ROM 48K debe ser un archivo .rom de 16.384 bytes.');
+    const expectedSize = model === '128' ? 32768 : 16384;
+    if (!file.name.toLowerCase().endsWith('.rom') || file.size !== expectedSize) {
+      setStatus(romStatus, `La ROM ${model}K debe ser un archivo .rom de ${expectedSize} bytes.`);
       updateStartButton();
       return;
     }
     try {
-      romBytes = new Uint8Array(await file.arrayBuffer());
-      setStatus(romStatus, `ROM 48K lista (${file.size} bytes). Se conserva solo en este navegador.`);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (sequence !== romSequence) return;
+      romBytes = bytes;
+      setStatus(romStatus, `ROM ${model}K lista (${file.size} bytes). Se conserva solo en este navegador.`);
     } catch (error) {
+      if (sequence !== romSequence) return;
       romBytes = null;
       setStatus(romStatus, `No se pudo leer la ROM local: ${error.message}`);
     } finally {
-      updateStartButton();
+      if (sequence === romSequence) updateStartButton();
     }
   });
 
@@ -221,8 +248,14 @@
     if (!runtimeReady || !romBytes || emulatorStarted) return;
     try {
       if (!Module.FS.analyzePath('/roms').exists) Module.FS.mkdir('/roms');
-      Module.FS.writeFile('/roms/48.rom', romBytes);
-      Module.callMain(['--machine', '48', '--rom-48', '/roms/48.rom', '--no-autosave-settings']);
+      activeModel = selectedModel();
+      const romPaths = activeModel === '128' ? ['/roms/128-0.rom', '/roms/128-1.rom'] : ['/roms/48.rom'];
+      romPaths.forEach((path, i) => Module.FS.writeFile(path, romBytes.subarray(i * 16384, (i + 1) * 16384)));
+      Module.zxRomPaths = romPaths;
+      const args = activeModel === '128'
+        ? ['--machine', '128', '--rom-128-0', romPaths[0], '--rom-128-1', romPaths[1]]
+        : ['--machine', '48', '--rom-48', romPaths[0]];
+      Module.callMain([...args, '--no-autosave-settings']);
       emulatorStarted = true;
       romBytes = null;
       romInput.value = '';
@@ -244,7 +277,12 @@
     const sequence = ++loadSequence;
     const fastTape = tapeMode.value === 'fast';
     if (!emulatorStarted) {
-      setStatus(fileStatus, 'Inicia primero el Spectrum 48K con una ROM local.');
+      setStatus(fileStatus, 'Inicia primero el Spectrum con una ROM local.');
+      gameInput.value = '';
+      return;
+    }
+    if (paused) {
+      setStatus(fileStatus, 'Reanuda el emulador antes de cargar un archivo.');
       gameInput.value = '';
       return;
     }
@@ -268,6 +306,7 @@
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (sequence !== loadSequence) return;
+      if (paused) throw new Error('Reanuda el emulador antes de cargar un archivo.');
       const pointer = Module._malloc(bytes.length);
       if (!pointer) throw new Error('No hay memoria disponible para este archivo.');
       try {
@@ -310,11 +349,64 @@
     }
   });
 
-  document.getElementById('model').selectedIndex = 2;
-  document.getElementById('model').addEventListener('change', event => {
-    if (event.target.selectedIndex !== 2) {
-      event.target.selectedIndex = 2;
-      setStatus(inputStatus, 'Esta compilación admite únicamente Spectrum 48K.');
+  modelSelect.selectedIndex = 2;
+  modelSelect.addEventListener('change', event => {
+    if (emulatorStarted || ![2, 3].includes(event.target.selectedIndex)) {
+      event.target.selectedIndex = activeModel === '128' ? 3 : 2;
+      setStatus(inputStatus, emulatorStarted
+        ? 'Para cambiar de modelo, vuelve a cargar la página.'
+        : 'Esta compilación admite Spectrum 48K y 128K.');
+      return;
+    }
+    ++romSequence;
+    romBytes = null;
+    romInput.value = '';
+    setStatus(romStatus, '');
+    updateRomPrompt();
+    updateStartButton();
+  });
+
+  function requirePaused() {
+    if (!emulatorStarted || !paused) throw new Error('Pausa el emulador antes de acceder a la memoria.');
+  }
+
+  function checkInteger(value, max, name) {
+    if (!Number.isInteger(value) || value < 0 || value > max)
+      throw new RangeError(`${name} fuera de rango.`);
+  }
+
+  window.ZXMemory = Object.freeze({
+    pause() {
+      if (!emulatorStarted) throw new Error('Inicia el emulador antes de pausarlo.');
+      releaseAllKeys();
+      if (Module._fuse_browser_pause(1)) throw new Error('Fuse no pudo pausar.');
+      paused = true;
+    },
+    resume() {
+      if (!emulatorStarted) throw new Error('Inicia el emulador antes de reanudarlo.');
+      if (Module._fuse_browser_pause(0)) throw new Error('Fuse no pudo reanudar.');
+      paused = false;
+    },
+    read(address) {
+      requirePaused();
+      checkInteger(address, 0xffff, 'Dirección lógica');
+      const value = Module._fuse_browser_memory_read(address);
+      if (value < 0) throw new Error('Fuse no pudo leer la memoria.');
+      return value;
+    },
+    write(address, value) {
+      requirePaused();
+      checkInteger(address, 0xffff, 'Dirección lógica');
+      checkInteger(value, 0xff, 'Valor');
+      if (Module._fuse_browser_memory_write(address, value))
+        throw new Error('La dirección no corresponde a RAM escribible.');
+    },
+    mappedRamBank(address) {
+      requirePaused();
+      checkInteger(address, 0xffff, 'Dirección lógica');
+      const bank = Module._fuse_browser_memory_bank(address);
+      if (bank < -1) throw new Error('Fuse no pudo consultar el mapa de memoria.');
+      return bank === -1 ? null : bank;
     }
   });
 
@@ -331,7 +423,7 @@
     printErr: text => setStatus(inputStatus, String(text)),
     onRuntimeInitialized() {
       runtimeReady = true;
-      setStatus(inputStatus, 'Fuse listo. Selecciona tu ROM local de 48K para iniciar.');
+      setStatus(inputStatus, `Fuse listo. Selecciona tu ROM local de ${selectedModel()}K para iniciar.`);
       updateStartButton();
     }
   };

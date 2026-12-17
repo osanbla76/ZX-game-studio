@@ -209,6 +209,17 @@ function testZ80Snapshot() {
     check('canvas', second.width === 320 && second.height === 240 && second.pixelWrites > 0 &&
       await page.locator('#canvas').isVisible() && firstCanvas.colors > 1 &&
       secondCanvas.colors > 1 && firstCanvas.hash !== secondCanvas.hash);
+    check('memoryApi48k', await page.evaluate(() => {
+      ZXMemory.pause();
+      try {
+        return ZXMemory.mappedRamBank(0) === null &&
+          ZXMemory.mappedRamBank(0x4000) === 5 &&
+          ZXMemory.mappedRamBank(0x8000) === 2 &&
+          ZXMemory.mappedRamBank(0xc000) === 0;
+      } finally {
+        ZXMemory.resume();
+      }
+    }));
 
     await page.locator('#canvas').click({ position: { x: 1, y: 1 } });
     const row = () => page.evaluate(() => window.Module._fuse_browser_keyboard_row(2));

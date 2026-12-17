@@ -13,6 +13,7 @@ on:
       - 'tools/fuse-smoke/instrumentar_video_fuse.py'
       - 'tools/fuse-smoke/build_fuse_wasm.sh'
       - 'tools/fuse-smoke/app-smoke.cjs'
+      - 'tools/fuse-smoke/app-128-smoke.cjs'
 
 permissions:
   contents: read
@@ -51,6 +52,7 @@ jobs:
           bash -n tools/fuse-smoke/build_fuse_wasm.sh
           node --check tools/fuse-smoke/smoke.cjs
           node --check tools/fuse-smoke/app-smoke.cjs
+          node --check tools/fuse-smoke/app-128-smoke.cjs
           node --check fuse-test/fuse-browser.js
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/fuse-wasm-mainloop-experimental.yml", aliases: true)'
 
@@ -107,6 +109,8 @@ jobs:
           done
           mkdir -p fuse-test/runtime
           cp "$FUSE_BUILD_ROOT/fuse/fuse.js" "$FUSE_BUILD_ROOT/fuse/fuse.wasm" "$FUSE_BUILD_ROOT/fuse/fuse.data" fuse-test/runtime/
+          cat "$FUSE_BUILD_ROOT/fuse/roms/128-0.rom" "$FUSE_BUILD_ROOT/fuse/roms/128-1.rom" > "$RUNNER_TEMP/private-rom/128.rom"
+          test "$(wc -c < "$RUNNER_TEMP/private-rom/128.rom" | tr -d ' ')" -eq 32768
 
       - name: Prepare ROM for standalone regression smoke
         env:
@@ -166,6 +170,7 @@ jobs:
           FUSE_SMOKE_ROOT: ${{ github.workspace }}
           FUSE_BUILD_MANIFEST: ${{ runner.temp }}/fuse-48k-build/fuse/fuse-build-manifest.json
           ZX48_ROM_PATH: ${{ runner.temp }}/private-rom/48.rom
+          ZX128_ROM_PATH: ${{ runner.temp }}/private-rom/128.rom
           FUSE_SMOKE_PORT: '18766'
           FUSE_SMOKE_URL: http://127.0.0.1:18766
           FUSE_SMOKE_NO_SANDBOX: '1'
@@ -188,6 +193,7 @@ jobs:
           done
           test "$ready" = true || { echo 'App smoke server did not become ready' >&2; exit 1; }
           timeout 270s node tools/fuse-smoke/app-smoke.cjs
+          timeout 240s node tools/fuse-smoke/app-128-smoke.cjs
 
       - name: Upload diagnostics
         if: always()

@@ -39,9 +39,8 @@ por separado sus cambios de color del borde; el artefacto de diagnóstico
 incluye informes y capturas. También corrige el TZX sintético anterior, que
 incluía por error los dos bytes de longitud del TAP dentro de cada bloque.
 Fuse reinicia la máquina y usa su mecanógrafo automático para introducir
-`LOAD ""`; las trampas de cinta están activadas por defecto. Esta prueba no
-demuestra reproducción por señal ni compatibilidad con todas las
-codificaciones o protecciones TZX.
+`LOAD ""`; las trampas de cinta están activadas por defecto. Estas pruebas
+no demuestran compatibilidad con todas las codificaciones o protecciones TZX.
 
 ### Modos de carga de cinta
 
@@ -71,12 +70,27 @@ paginación; los bancos 5 y 7 pueden actuar como pantalla. +2A/+3 añaden
 selección de cuatro ROM y configuraciones de paginación con RAM en las cuatro
 ventanas; +3 incorpora además el hardware de disquete.
 
-La integración actual inicia explícitamente `48`, acepta una única ROM 48K,
-fuerza el selector a 48K y la instrumentación lee `/roms/48.rom`. Antes de
-habilitar otros modelos hay que admitir sus ROM por banco, seleccionar la
-máquina y adaptar esa instrumentación, y probar cambios de pantalla, paginación,
-teclado y carga con cada modelo. El core, Canvas y teclado pueden reutilizarse,
-pero estos modelos todavía no están integrados ni validados.
+La integración en desarrollo permite seleccionar 48K o 128K antes de iniciar.
+Para 128K solicita un archivo `.rom` local de 32 KiB, con los bancos ROM 0 y 1
+de 16 KiB concatenados en ese orden. El cambio de modelo después del arranque
+requiere recargar la página. Los archivos permanecen en el navegador; el paquete
+WebAssembly no contiene ROM. +2A y +3 aún no están integrados.
+
+La nueva prueba 128K usa las ROM de la revisión fijada solo en el runner
+temporal y genera un snapshot Z80 original que escribe y lee los bancos 3 y 4
+mediante el puerto 7FFD. También comprueba vídeo, controles, carga TAP/TZX y la API
+de memoria. Esta implementación y su prueba aún necesitan validarse con un
+build nuevo; los resultados 48K anteriores no demuestran soporte 128K.
+
+### API experimental de memoria
+
+`window.ZXMemory.pause()` detiene la ejecución y `resume()` la reanuda. Mientras
+está pausada, `read(dirección)` y `write(dirección, valor)` operan sobre
+direcciones lógicas Z80 de 0 a 65535; la escritura se limita a RAM actualmente
+mapeada y rechaza ROM. `mappedRamBank(dirección)` devuelve el número de banco
+RAM físico de 16 KiB mapeado o `null` si no es RAM. Los métodos de memoria
+rechazan argumentos inválidos y acceso sin pausa. No exponen acceso directo a
+bancos físicos no mapeados ni modifican memoria automáticamente.
 
 El workflow anterior `fuse-browser-smoke.yml` no es adecuado para validar
 esta integración: prepara automáticamente sus propias dependencias y usa
@@ -84,5 +98,5 @@ binarios antiguos sin el manifiesto exigido por el smoke consolidado. No debe
 ejecutarse para verificar el vídeo 48K.
 
 **Estado:** la integración 48K y las pruebas de cinta en ambos modos pasaron
-ambos smokes en la ejecución 50153148324. Los modelos adicionales aún no están
-integrados ni validados.
+ambos smokes en la ejecución 50153148324. La integración 128K aún no está
+validada; los modelos +2A y +3 no están integrados.
