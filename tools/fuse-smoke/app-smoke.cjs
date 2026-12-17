@@ -38,19 +38,20 @@ function tapBlock(payload) {
   return Buffer.concat([length, block]);
 }
 
-function basicTap() {
-  // 10 REM (one valid, empty BASIC program line).
-  const program = [0, 10, 2, 0, 0xea, 0x0d];
-  const header = [0, 0, ...Buffer.from('SMOKETEST '), program.length, 0, 0xff, 0xff, program.length, 0];
+function basicTap(border) {
+  // Original program: 10 BORDER VAL "2" (or "4"), started on load.
+  const body = [0xe7, 0xb0, 0x22, 0x30 + border, 0x22, 0x0d];
+  const program = [0, 10, body.length, 0, ...body];
+  const header = [0, 0, ...Buffer.from('SMOKETEST '), program.length, 0, 10, 0, program.length, 0];
   return Buffer.concat([tapBlock(header), tapBlock([0xff, ...program])]);
 }
 
-function basicTzx() {
-  const tap = basicTap();
+function basicTzx(border) {
+  const tap = basicTap(border);
   const blocks = [];
   for (let offset = 0; offset < tap.length;) {
     const length = tap.readUInt16LE(offset);
-    const data = tap.subarray(offset, offset + length + 2);
+    const data = tap.subarray(offset + 2, offset + length + 2);
     const prefix = Buffer.alloc(5);
     prefix[0] = 0x10;
     prefix.writeUInt16LE(1000, 1);
@@ -59,6 +60,20 @@ function basicTzx() {
     offset += length + 2;
   }
   return Buffer.concat([Buffer.from('ZXTape!\x1a\x01\x14', 'binary'), ...blocks]);
+}
+
+async function waitForBorder(page, name, rgb) {
+  report.checks[name] = false;
+  try {
+    await page.waitForFunction(expected => {
+      const rgba = document.querySelector('#canvas').getContext('2d').getImageData(160, 10, 1, 1).data;
+      return expected.every((value, i) => rgba[i] === value);
+    }, rgb, { timeout: 75000 });
+  } catch (error) {
+    throw new Error(`${name}: tape program did not produce its expected border`, { cause: error });
+  }
+  check(name, true);
+  await page.locator('#canvas').screenshot({ path: path.join(output, `${name}.png`) });
 }
 
 function testSnapshot() {
@@ -185,14 +200,19 @@ function testZ80Snapshot() {
     check('joystickMatrix', joyPressed !== capsBaseline && sevenPressed !== sevenBaseline &&
       await capsRow() === capsBaseline && await sevenRow() === sevenBaseline);
 
-    await page.locator('#game').setInputFiles({ name: 'smoke.tap', mimeType: 'application/octet-stream', buffer: basicTap() });
+    const borderBeforeTape = await page.evaluate(() =>
+      Array.from(document.querySelector('#canvas').getContext('2d').getImageData(160, 10, 1, 1).data.slice(0, 3)));
+    check('tapBorderInitiallyDifferent', borderBeforeTape.join(',') !== '192,0,0');
+    await page.locator('#game').setInputFiles({ name: 'smoke.tap', mimeType: 'application/octet-stream', buffer: basicTap(2) });
     await waitForFileLoad(page, 'smoke.tap');
     await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 1);
     check('tapAccepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.loadedFiles)) >= 1);
-    await page.locator('#game').setInputFiles({ name: 'smoke.tzx', mimeType: 'application/octet-stream', buffer: basicTzx() });
+    await waitForBorder(page, 'tapProgramOutput', [192, 0, 0]);
+    await page.locator('#game').setInputFiles({ name: 'smoke.tzx', mimeType: 'application/octet-stream', buffer: basicTzx(4) });
     await waitForFileLoad(page, 'smoke.tzx');
     await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 2);
     check('tzxAccepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.loadedFiles)) >= 2);
+    await waitForBorder(page, 'tzxProgramOutput', [0, 192, 0]);
     await page.locator('#game').setInputFiles({ name: 'smoke.sna', mimeType: 'application/octet-stream', buffer: testSnapshot() });
     await waitForFileLoad(page, 'smoke.sna');
     await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 3);

@@ -187,7 +187,7 @@ jobs:
             sleep 1
           done
           test "$ready" = true || { echo 'App smoke server did not become ready' >&2; exit 1; }
-          timeout 105s node tools/fuse-smoke/app-smoke.cjs
+          timeout 270s node tools/fuse-smoke/app-smoke.cjs
 
       - name: Upload diagnostics
         if: always()

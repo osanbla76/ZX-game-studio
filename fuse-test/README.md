@@ -31,13 +31,41 @@ compilados. La prueba integrada usa programas TAP/TZX y snapshots sintéticos,
 verifica la matriz de teclado, la progresión de CPU y la salida real del
 Canvas, y guarda un informe y una captura.
 
+La ejecución 50102195335 verificó vídeo, CPU, controles y salida de programas
+restaurados desde snapshots. Para TAP/TZX verificó solamente la aceptación
+de los archivos, no su reproducción. La prueba ampliada genera dos programas
+BASIC originales con autoarranque, espera por separado que cada uno cambie el
+color del borde y guarda capturas; esta ampliación aún necesita verificarse
+con un build nuevo. También corrige el TZX sintético anterior, que incluía por
+error los dos bytes de longitud del TAP dentro de cada bloque. Fuse reinicia
+la máquina y usa su mecanógrafo automático para introducir `LOAD ""`; las
+trampas de cinta están activadas por defecto. Esta prueba no demuestra
+reproducción por señal ni compatibilidad con todas las codificaciones o
+protecciones TZX.
+
+## Preparación para otros modelos
+
+Fuse incluye los identificadores `128`, `plus2a` y `plus3`. El primero requiere
+dos bancos de ROM de 16 KiB y los otros dos cuatro bancos de 16 KiB cada uno.
+La ROM debe seguir seleccionándose localmente y no incluirse en el paquete.
+Los tres modelos tienen ocho bancos RAM de 16 KiB: en el mapa normal los
+bancos 5 y 2 están fijos, y el banco superior se selecciona con el puerto de
+paginación; los bancos 5 y 7 pueden actuar como pantalla. +2A/+3 añaden
+selección de cuatro ROM y configuraciones de paginación con RAM en las cuatro
+ventanas; +3 incorpora además el hardware de disquete.
+
+La integración actual inicia explícitamente `48`, acepta una única ROM 48K,
+fuerza el selector a 48K y la instrumentación lee `/roms/48.rom`. Antes de
+habilitar otros modelos hay que admitir sus ROM por banco, seleccionar la
+máquina y adaptar esa instrumentación, y probar cambios de pantalla, paginación,
+teclado y carga con cada modelo. El core, Canvas y teclado pueden reutilizarse,
+pero estos modelos todavía no están integrados ni validados.
+
 El workflow anterior `fuse-browser-smoke.yml` no es adecuado para validar
 esta integración: prepara automáticamente sus propias dependencias y usa
 binarios antiguos sin el manifiesto exigido por el smoke consolidado. No debe
 ejecutarse para verificar el vídeo 48K.
 
-**Estado:** el build y las pruebas integradas de esta revisión aún requieren
-ejecución en el workflow. Las pruebas estáticas locales no demuestran el
-arranque con ROM, el uso de controles ni la carga de archivos. No declarar la
-integración funcional hasta que `smoke.cjs` y `app-smoke.cjs` pasen usando los
-artefactos nuevos.
+**Estado:** la integración 48K anterior pasó ambos smokes en la ejecución
+50102195335. La ejecución efectiva de cintas y los modelos adicionales aún
+no se han demostrado.
