@@ -14,12 +14,15 @@ PRESENTATION = r'''#include "../uijoystick.c"
 #include "z80/z80.h"
 
 static uint32_t zx_plot8_calls, zx_pixel_writes, zx_frame_end_calls;
+extern uint32_t zx_browser_key_events, zx_browser_file_loads;
+extern int zx_browser_last_load_result;
 
 EM_JS(void, fuse_browser_present,
       ( const unsigned char *pixels, int width, int height,
         uint32_t frames, uint32_t pc, double total_tstates,
         int is_48k, uint32_t plot8_calls, uint32_t pixel_writes,
-        uint32_t frame_end_calls ), {
+        uint32_t frame_end_calls, uint32_t key_events,
+        uint32_t file_loads, int last_load_result ), {
   const canvas = document.getElementById("canvas");
   if( !canvas ) throw new Error("Fuse canvas element is missing");
   if( canvas.width !== width || canvas.height !== height ) {
@@ -62,6 +65,8 @@ EM_JS(void, fuse_browser_present,
     width, height, frames, pc, totalTstates: total_tstates, is48k: !!is_48k,
     plot8Calls: plot8_calls, pixelWrites: pixel_writes,
     frameEndCalls: frame_end_calls,
+    keyEvents: key_events, loadedFiles: file_loads,
+    lastLoadResult: last_load_result,
     pixelHash: pixelHash.toString(16).padStart(8, "0"),
     romBytes: Module.fuse48RomInfo.bytes,
     romFnv1a: Module.fuse48RomInfo.fnv1a
@@ -118,6 +123,84 @@ def patch_paths(root: Path) -> None:
 def patch_main_loop(root: Path) -> None:
     path = root / "fuse.c"
     source = path.read_text()
+    source = replace_once(
+        source,
+        '#include "z80/z80.h"\n',
+        '#include "z80/z80.h"\n#include "snapshot.h"\n#include "tape.h"\n',
+        "Fuse browser loader headers",
+    )
+    source = replace_once(
+        source,
+        '''/* What name were we called under? */''',
+        '''#ifdef __EMSCRIPTEN__
+uint32_t zx_browser_key_events, zx_browser_file_loads;
+int zx_browser_last_load_result;
+
+EMSCRIPTEN_KEEPALIVE void
+fuse_browser_key_press( int key )
+{
+  if( key == 0x20 || ( key >= 0x30 && key <= 0x39 ) ||
+      ( key >= 0x61 && key <= 0x7a ) ||
+      ( key >= 0x100 && key <= 0x102 ) ) {
+    keyboard_press( (keyboard_key_name)key );
+    zx_browser_key_events++;
+  }
+}
+
+EMSCRIPTEN_KEEPALIVE void
+fuse_browser_key_release( int key )
+{
+  if( key == 0x20 || ( key >= 0x30 && key <= 0x39 ) ||
+      ( key >= 0x61 && key <= 0x7a ) ||
+      ( key >= 0x100 && key <= 0x102 ) ) {
+    keyboard_release( (keyboard_key_name)key );
+    zx_browser_key_events++;
+  }
+}
+
+EMSCRIPTEN_KEEPALIVE void
+fuse_browser_release_all_keys( void )
+{
+  keyboard_release_all();
+}
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_keyboard_row( int row )
+{
+  if( row < 0 || row >= KEYBOARD_HALFROWS ) return -1;
+  return keyboard_return_values[ row ];
+}
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_load_buffer( unsigned char *buffer, size_t length, int kind )
+{
+  int error;
+  libspectrum_id_t type;
+  if( !buffer || !length || length > 16 * 1024 * 1024 ||
+      kind < 0 || kind > 4 )
+    return zx_browser_last_load_result = 1;
+
+  switch( kind ) {
+  case 0: type = LIBSPECTRUM_ID_TAPE_TAP; break;
+  case 1: type = LIBSPECTRUM_ID_TAPE_TZX; break;
+  case 2: type = LIBSPECTRUM_ID_SNAPSHOT_SNA; break;
+  case 3: type = LIBSPECTRUM_ID_SNAPSHOT_Z80; break;
+  default: type = LIBSPECTRUM_ID_SNAPSHOT_SZX; break;
+  }
+  if( kind >= 2 )
+    error = snapshot_read_buffer( buffer, length, type );
+  else
+    error = tape_read_buffer( buffer, length, type,
+                              kind == 1 ? "browser.tzx" : "browser.tap", 1 );
+  zx_browser_last_load_result = error;
+  if( !error ) zx_browser_file_loads++;
+  return error;
+}
+#endif
+
+/* What name were we called under? */''',
+        "Fuse browser input and file bridge",
+    )
     anchor = "static void\nfuse_dispatch_host_batch("
     callback = '''#ifdef __EMSCRIPTEN__
 static void
@@ -180,7 +263,9 @@ uidisplay_frame_end( void )
                           machine_current->timings.tstates_per_frame +
                           tstates,
                         !strcmp( machine_current->id, "48" ),
-                        zx_plot8_calls, zx_pixel_writes, ++zx_frame_end_calls );
+                        zx_plot8_calls, zx_pixel_writes, ++zx_frame_end_calls,
+                        zx_browser_key_events, zx_browser_file_loads,
+                        zx_browser_last_load_result );
 #endif
 #ifdef ENABLE_AUTOMATION
 ''',
@@ -239,6 +324,24 @@ uidisplay_init( int width, int height )
     path.write_text(source)
 
 
+def patch_web_package(root: Path) -> None:
+    path = root / "Makefile.am"
+    source = path.read_text()
+    source = replace_once(
+        source,
+        "emscripten-data.stamp: $(ROMS) $(lib_files) ui/widget/fuse.font",
+        "emscripten-data.stamp: $(lib_files) ui/widget/fuse.font",
+        "Emscripten package dependencies without ROM images",
+    )
+    source = replace_once(
+        source,
+        "for file in $(ROMS) $(lib_files); do",
+        "for file in $(lib_files); do",
+        "Emscripten package contents without ROM images",
+    )
+    path.write_text(source)
+
+
 def ensure_canvas(html_path: Path) -> None:
     html = html_path.read_text()
     body = re.search(r"<body\b[^>]*>", html, re.IGNORECASE)
@@ -272,6 +375,7 @@ def main() -> None:
     patch_paths(root)
     patch_main_loop(root)
     patch_null_ui(root)
+    patch_web_package(root)
     print("Applied checked Emscripten paths, main-loop, and framebuffer patches")
 
 

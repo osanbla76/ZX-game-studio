@@ -1,0 +1,214 @@
+'use strict';
+
+const { chromium } = require('playwright');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const baseURL = process.env.FUSE_SMOKE_URL;
+const romPath = process.env.ZX48_ROM_PATH;
+const manifestPath = process.env.FUSE_BUILD_MANIFEST;
+if (!baseURL || !romPath || !manifestPath) throw new Error('Missing smoke test configuration');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const output = 'fuse-smoke-results';
+fs.mkdirSync(output, { recursive: true });
+const report = { checks: {}, errors: [], assets: {}, conclusion: 'incomplete' };
+const save = () => fs.writeFileSync(path.join(output, 'app-report.json'), JSON.stringify(report, null, 2));
+const check = (name, value) => {
+  report.checks[name] = !!value;
+  if (!value) throw new Error(`Failed check: ${name}`);
+};
+
+function tapBlock(payload) {
+  const checksum = payload.reduce((result, byte) => result ^ byte, 0);
+  const block = Buffer.concat([Buffer.from(payload), Buffer.from([checksum])]);
+  const length = Buffer.alloc(2);
+  length.writeUInt16LE(block.length);
+  return Buffer.concat([length, block]);
+}
+
+function basicTap() {
+  // 10 REM (one valid, empty BASIC program line).
+  const program = [0, 10, 2, 0, 0xea, 0x0d];
+  const header = [0, 0, ...Buffer.from('SMOKETEST '), program.length, 0, 0xff, 0xff, program.length, 0];
+  return Buffer.concat([tapBlock(header), tapBlock([0xff, ...program])]);
+}
+
+function basicTzx() {
+  const tap = basicTap();
+  const blocks = [];
+  for (let offset = 0; offset < tap.length;) {
+    const length = tap.readUInt16LE(offset);
+    const data = tap.subarray(offset, offset + length + 2);
+    const prefix = Buffer.alloc(5);
+    prefix[0] = 0x10;
+    prefix.writeUInt16LE(1000, 1);
+    prefix.writeUInt16LE(data.length, 3);
+    blocks.push(prefix, data);
+    offset += length + 2;
+  }
+  return Buffer.concat([Buffer.from('ZXTape!\x1a\x01\x14', 'binary'), ...blocks]);
+}
+
+function testSnapshot() {
+  const snapshot = Buffer.alloc(27 + 49152);
+  snapshot[19] = 4;
+  snapshot[23] = 0xfc;
+  snapshot[24] = 0xff;
+  snapshot[25] = 1;
+  // Resume at 0x8000; execute a loop writing to the Spectrum bitmap.
+  snapshot.set([0x3e, 0x47, 0x32, 0x00, 0x58, 0x3e, 0xff, 0x32, 0x00, 0x40,
+    0xc3, 0x05, 0x80], 27 + 0x4000);
+  snapshot.set([0x00, 0x80], 27 + 0xbffc);
+  return snapshot;
+}
+
+function testZ80Snapshot() {
+  const snapshot = Buffer.alloc(30 + 49152);
+  snapshot[6] = 0x00;
+  snapshot[7] = 0x80;
+  snapshot[8] = 0xfc;
+  snapshot[9] = 0xff;
+  snapshot[12] = 0x02;
+  snapshot.set([0x3e, 0x47, 0x32, 0x00, 0x58, 0x3e, 0xff, 0x32, 0x00, 0x40,
+    0xc3, 0x05, 0x80], 30 + 0x4000);
+  return snapshot;
+}
+
+(async () => {
+  let browser;
+  let page;
+  try {
+    const noSandbox = process.env.FUSE_SMOKE_NO_SANDBOX === '1';
+    browser = await chromium.launch({
+      headless: true,
+      args: ['--disable-dev-shm-usage'],
+      chromiumSandbox: !noSandbox,
+      ...(noSandbox ? {} : { ignoreDefaultArgs: ['--no-sandbox'] })
+    });
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    await context.route('**/*', route =>
+      route.request().url().startsWith(`${baseURL}/`) ? route.continue() : route.abort());
+    page = await context.newPage();
+    const responseTasks = [];
+    page.on('pageerror', error => report.errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error') report.errors.push(message.text());
+    });
+    page.on('response', response => {
+      const name = path.basename(new URL(response.url()).pathname);
+      if (!['fuse.js', 'fuse.wasm', 'fuse.data'].includes(name)) return;
+      responseTasks.push((async () => {
+        report.assets[name] = {
+          status: response.status(),
+          sha256: crypto.createHash('sha256').update(await response.body()).digest('hex')
+        };
+      })());
+    });
+    const response = await page.goto(`${baseURL}/index.html`, { waitUntil: 'domcontentloaded' });
+    check('appPage', response.status() === 200);
+    await page.locator('#rom').setInputFiles(romPath);
+    await page.waitForFunction(() => !document.querySelector('#startEmulator').disabled, null, { timeout: 30000 });
+    await page.locator('#startEmulator').click();
+    await page.waitForFunction(() => window.Module?.fuse48ScreenStats?.frames > 5, null, { timeout: 30000 });
+    await Promise.all(responseTasks);
+    check('freshRomFreeAssets', manifest.romEmbedded === false &&
+      ['fuse.js', 'fuse.wasm', 'fuse.data'].every(name =>
+        report.assets[name]?.status === 200 && report.assets[name].sha256 === manifest.assets[name]));
+    const sampleCanvas = () => page.evaluate(() => {
+      const { data } = document.querySelector('#canvas').getContext('2d').getImageData(0, 0, 320, 240);
+      let hash = 2166136261;
+      const colors = new Set();
+      for (let i = 0; i < data.length; i += 4) {
+        hash = Math.imul(hash ^ data[i], 16777619) >>> 0;
+        hash = Math.imul(hash ^ data[i + 1], 16777619) >>> 0;
+        hash = Math.imul(hash ^ data[i + 2], 16777619) >>> 0;
+        colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+      }
+      return { hash: hash.toString(16), colors: colors.size };
+    });
+    const first = await page.evaluate(() => window.Module.fuse48ScreenStats);
+    const firstCanvas = await sampleCanvas();
+    await page.waitForTimeout(3000);
+    const second = await page.evaluate(() => window.Module.fuse48ScreenStats);
+    const secondCanvas = await sampleCanvas();
+    check('romAndCpu', second.is48k && second.romBytes === 16384 &&
+      second.frames > first.frames && second.totalTstates > first.totalTstates);
+    check('canvas', second.width === 320 && second.height === 240 && second.pixelWrites > 0 &&
+      await page.locator('#canvas').isVisible() && firstCanvas.colors > 1 &&
+      secondCanvas.colors > 1 && firstCanvas.hash !== secondCanvas.hash);
+
+    await page.locator('#canvas').click({ position: { x: 1, y: 1 } });
+    const row = () => page.evaluate(() => window.Module._fuse_browser_keyboard_row(2));
+    const baseline = await row();
+    await page.keyboard.down('q');
+    const pressed = await row();
+    await page.keyboard.up('q');
+    check('physicalKeyboardMatrix', pressed !== baseline && await row() === baseline);
+
+    await page.locator('#mode').selectOption('keyboard');
+    const virtualKey = page.locator('#keyboard [data-key="Q"]');
+    const box = await virtualKey.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    const virtualPressed = await row();
+    await page.mouse.up();
+    check('virtualKeyboardMatrix', virtualPressed !== baseline && await row() === baseline);
+
+    await page.locator('#mode').selectOption('joystick');
+    const capsRow = () => page.evaluate(() => window.Module._fuse_browser_keyboard_row(0));
+    const sevenRow = () => page.evaluate(() => window.Module._fuse_browser_keyboard_row(4));
+    const capsBaseline = await capsRow();
+    const sevenBaseline = await sevenRow();
+    const joy = await page.locator('[data-key="ARRIBA"]').boundingBox();
+    await page.mouse.move(joy.x + joy.width / 2, joy.y + joy.height / 2);
+    await page.mouse.down();
+    const joyPressed = await capsRow();
+    const sevenPressed = await sevenRow();
+    await page.mouse.up();
+    check('joystickMatrix', joyPressed !== capsBaseline && sevenPressed !== sevenBaseline &&
+      await capsRow() === capsBaseline && await sevenRow() === sevenBaseline);
+
+    await page.locator('#game').setInputFiles({ name: 'smoke.tap', mimeType: 'application/octet-stream', buffer: basicTap() });
+    await page.waitForFunction(() => document.querySelector('#fileStatus').textContent.includes('Cargado en Fuse: smoke.tap'));
+    check('tapAccepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.loadedFiles)) >= 1);
+    await page.locator('#game').setInputFiles({ name: 'smoke.tzx', mimeType: 'application/octet-stream', buffer: basicTzx() });
+    await page.waitForFunction(() => document.querySelector('#fileStatus').textContent.includes('Cargado en Fuse: smoke.tzx'));
+    check('tzxAccepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.loadedFiles)) >= 2);
+    await page.locator('#game').setInputFiles({ name: 'smoke.sna', mimeType: 'application/octet-stream', buffer: testSnapshot() });
+    await page.waitForFunction(() => document.querySelector('#fileStatus').textContent.includes('Cargado en Fuse: smoke.sna'));
+    await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 3);
+    const loaded = await page.evaluate(() => window.Module.fuse48ScreenStats);
+    check('snaAccepted', loaded.lastLoadResult === 0);
+    await page.locator('#game').setInputFiles({ name: 'smoke.z80', mimeType: 'application/octet-stream', buffer: testZ80Snapshot() });
+    await page.waitForFunction(() => document.querySelector('#fileStatus').textContent.includes('Cargado en Fuse: smoke.z80'));
+    await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 4);
+    check('z80Accepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.lastLoadResult)) === 0);
+    await page.waitForFunction(() => {
+      const rgba = document.querySelector('#canvas').getContext('2d').getImageData(32, 24, 1, 1).data;
+      return rgba[0] === 255 && rgba[1] === 255 && rgba[2] === 255;
+    }, null, { timeout: 10000 });
+    check('snapshotProgramOutput', true);
+    await page.locator('[data-tab="basic"]').click();
+    check('basicEditorPreserved', await page.locator('#code').isVisible());
+    await page.locator('[data-tab="play"]').click();
+    await page.screenshot({ path: path.join(output, 'app-screenshot.png') });
+    check('noPageErrors', report.errors.length === 0);
+    report.conclusion = 'passed';
+  } catch (error) {
+    report.errors.push(error.stack || String(error));
+    report.conclusion = 'failed';
+    process.exitCode = 1;
+  } finally {
+    if (page && !fs.existsSync(path.join(output, 'app-screenshot.png'))) {
+      try {
+        await page.screenshot({ path: path.join(output, 'app-screenshot.png'), timeout: 5000 });
+      } catch (error) {
+        report.errors.push(`Screenshot capture failed: ${error.message}`);
+      }
+    }
+    if (browser) await browser.close();
+    save();
+    console.log(JSON.stringify(report, null, 2));
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

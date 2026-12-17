@@ -6,9 +6,13 @@ on:
     branches: [feature/fuse-integration, copilot/fuse-48k-consolidated]
     paths:
       - '.github/workflows/fuse-wasm-mainloop-experimental.yml'
+      - 'index.html'
+      - 'sw.js'
+      - 'fuse-test/fuse-browser.js'
       - 'tools/fuse-smoke/patch_fuse_emscripten.py'
       - 'tools/fuse-smoke/instrumentar_video_fuse.py'
       - 'tools/fuse-smoke/build_fuse_wasm.sh'
+      - 'tools/fuse-smoke/app-smoke.cjs'
 
 permissions:
   contents: read
@@ -46,6 +50,8 @@ jobs:
           PY
           bash -n tools/fuse-smoke/build_fuse_wasm.sh
           node --check tools/fuse-smoke/smoke.cjs
+          node --check tools/fuse-smoke/app-smoke.cjs
+          node --check fuse-test/fuse-browser.js
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/fuse-wasm-mainloop-experimental.yml", aliases: true)'
 
       - name: Install Playwright and Chromium
@@ -72,9 +78,9 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$ZX48_ROM_BASE64" || { echo 'Missing ZX48_ROM_BASE64 secret'; exit 1; }
-          mkdir -p roms
-          printf '%s' "$ZX48_ROM_BASE64" | base64 --decode > roms/48.rom
-          test "$(wc -c < roms/48.rom | tr -d ' ')" -eq 16384
+          mkdir -p "$RUNNER_TEMP/private-rom"
+          printf '%s' "$ZX48_ROM_BASE64" | base64 --decode > "$RUNNER_TEMP/private-rom/48.rom"
+          test "$(wc -c < "$RUNNER_TEMP/private-rom/48.rom" | tr -d ' ')" -eq 16384
           echo 'Private 48K ROM size validated'
 
       - name: Install Emscripten
@@ -90,13 +96,41 @@ jobs:
       - name: Build instrumented Fuse
         env:
           FUSE_BUILD_ROOT: ${{ runner.temp }}/fuse-48k-build
-          ZX48_ROM_PATH: ${{ github.workspace }}/roms/48.rom
+          ZX48_ROM_PATH: ${{ runner.temp }}/private-rom/48.rom
         run: |
           set -euo pipefail
           bash tools/fuse-smoke/build_fuse_wasm.sh
           for f in fuse.html fuse.js fuse.wasm fuse.data fuse-build-manifest.json; do
             test -s "$FUSE_BUILD_ROOT/fuse/$f"
           done
+          mkdir -p fuse-test/runtime
+          cp "$FUSE_BUILD_ROOT/fuse/fuse.js" "$FUSE_BUILD_ROOT/fuse/fuse.wasm" "$FUSE_BUILD_ROOT/fuse/fuse.data" fuse-test/runtime/
+
+      - name: Prepare ROM for standalone regression smoke
+        env:
+          FUSE_BUILD_ROOT: ${{ runner.temp }}/fuse-48k-build
+          ZX48_ROM_PATH: ${{ runner.temp }}/private-rom/48.rom
+        run: |
+          python3 - <<'PY'
+          import base64
+          import os
+          import re
+          from pathlib import Path
+
+          html = Path(os.environ["FUSE_BUILD_ROOT"]) / "fuse/fuse.html"
+          source = html.read_text()
+          rom = base64.b64encode(Path(os.environ["ZX48_ROM_PATH"]).read_bytes()).decode("ascii")
+          injection = (
+              '<script>Module.preRun=(Module.preRun||[]).concat(function(){'
+              'Module.FS.mkdirTree("/roms");Module.FS.writeFile("/roms/48.rom",'
+              'Uint8Array.from(atob("' + rom + '"),c=>c.charCodeAt(0)));});</script>'
+          )
+          pattern = r'(?=<script\b[^>]*\bsrc\s*=\s*["\x27]?fuse\.js)'
+          source, count = re.subn(pattern, lambda _: injection, source, flags=re.IGNORECASE)
+          if count != 1:
+              raise SystemExit(f"Expected one generated Fuse script, found {count}")
+          html.write_text(source)
+          PY
 
       - name: Test newly built Fuse
         env:
@@ -109,6 +143,7 @@ jobs:
           set -euo pipefail
           python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
           SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
           ready=false
           for attempt in {1..20}; do
             if ! ps -p "$SERVER_PID" > /dev/null; then
@@ -124,6 +159,34 @@ jobs:
           test "$ready" = true || { echo 'Fuse smoke server did not become ready' >&2; exit 1; }
           timeout 105s node tools/fuse-smoke/smoke.cjs
 
+      - name: Test integrated ZX OSpectrum
+        env:
+          FUSE_SMOKE_ROOT: ${{ github.workspace }}
+          FUSE_BUILD_MANIFEST: ${{ runner.temp }}/fuse-48k-build/fuse/fuse-build-manifest.json
+          ZX48_ROM_PATH: ${{ runner.temp }}/private-rom/48.rom
+          FUSE_SMOKE_PORT: '18766'
+          FUSE_SMOKE_URL: http://127.0.0.1:18766
+          FUSE_SMOKE_NO_SANDBOX: '1'
+        run: |
+          set -euo pipefail
+          python3 tools/fuse-smoke/serve.py > fuse-app-smoke-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          ready=false
+          for attempt in {1..20}; do
+            if ! ps -p "$SERVER_PID" > /dev/null; then
+              echo 'App smoke server exited unexpectedly' >&2
+              exit 1
+            fi
+            if curl --fail --silent "$FUSE_SMOKE_URL/index.html" -o /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true || { echo 'App smoke server did not become ready' >&2; exit 1; }
+          timeout 105s node tools/fuse-smoke/app-smoke.cjs
+
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -132,4 +195,5 @@ jobs:
           path: |
             fuse-smoke-results/
             fuse-smoke-server.log
+            fuse-app-smoke-server.log
           if-no-files-found: warn

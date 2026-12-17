@@ -39,7 +39,7 @@ python3 "$root/tools/fuse-smoke/patch_fuse_emscripten.py" "$fuse_dir"
   ./autogen.sh
   export LIBSPECTRUM_CFLAGS="-I$libspectrum_dir"
   export LIBSPECTRUM_LIBS="$libspectrum_dir/.libs/libspectrum.a"
-  CFLAGS='-O2 -pthread' LDFLAGS='-pthread -sINITIAL_MEMORY=134217728' emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
+  CFLAGS='-O2 -pthread' LDFLAGS='-pthread -sINITIAL_MEMORY=134217728 -sEXPORTED_RUNTIME_METHODS=callMain,FS -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_load_buffer' emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
   emmake make -j2 fuse.html
   for file in fuse.html fuse.js fuse.wasm fuse.data; do test -s "$file"; done
 )
@@ -53,30 +53,30 @@ import sys
 from pathlib import Path
 
 build = Path(sys.argv[1])
-source = (build / "roms/48.rom").read_bytes()
 data = (build / "fuse.data").read_bytes()
 metadata = (build / "fuse.js").read_text()
-match = re.search(
-    r'["\']?filename["\']?\s*:\s*["\']/roms/48\.rom["\']\s*,\s*'
-    r'["\']?start["\']?\s*:\s*(\d+)\s*,\s*'
-    r'["\']?end["\']?\s*:\s*(\d+)',
-    metadata,
-)
-if not match:
-    raise SystemExit("48K ROM is absent from Emscripten preload manifest")
-start, end = map(int, match.groups())
-packaged = data[start:end]
-rom_hash = hashlib.sha256(source).hexdigest()
-if len(source) != 16384 or rom_hash != 'd55daa439b673b0e3f5897f99ac37ecb45f974d1862b4dadb85dec34af99cb42' or packaged != source:
-    raise SystemExit("Packaged Spectrum 48K ROM does not match the licensed source ROM")
-print(f"48K ROM bytes: {len(packaged)}")
-print(f"48K ROM SHA-256: {rom_hash}")
+if re.search(r'filename\s*:\s*["\']/roms/[^"\']+\.rom["\']', metadata, re.IGNORECASE):
+    raise SystemExit("Refusing to distribute a ROM embedded in fuse.data")
+if b"/roms/" in data or b"48.rom" in data:
+    raise SystemExit("Refusing to distribute ROM paths or bytes in fuse.data")
+for rom in (build / "roms").glob("*.rom"):
+    contents = rom.read_bytes()
+    if contents and contents in data:
+        raise SystemExit(f"Refusing to distribute ROM contents: {rom.name}")
+for symbol in (
+    "callMain", "FS", "_malloc", "_free",
+    "_fuse_browser_key_press", "_fuse_browser_key_release",
+    "_fuse_browser_release_all_keys", "_fuse_browser_keyboard_row",
+    "_fuse_browser_load_buffer",
+):
+    if symbol not in metadata:
+        raise SystemExit(f"Emscripten runtime does not export {symbol}")
 manifest = {
     "assets": {
         name: hashlib.sha256((build / name).read_bytes()).hexdigest()
         for name in ("fuse.js", "fuse.wasm", "fuse.data")
     },
-    "rom48": {"bytes": len(source), "sha256": rom_hash},
+    "romEmbedded": False,
 }
 (build / "fuse-build-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 PY
