@@ -339,6 +339,14 @@ def patch_web_package(root: Path) -> None:
         "for file in $(lib_files); do",
         "Emscripten package contents without ROM images",
     )
+    source = replace_once(
+        source,
+        "fuse_LDFLAGS += --preload-file emscripten-data@/",
+        """fuse_LDFLAGS += --preload-file emscripten-data@/
+fuse_LDFLAGS += -sEXPORTED_RUNTIME_METHODS=callMain,FS
+fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_load_buffer""",
+        "Fuse runtime and browser bridge linker exports",
+    )
     path.write_text(source)
 
 

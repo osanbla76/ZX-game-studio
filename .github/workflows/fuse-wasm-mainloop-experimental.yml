@@ -99,6 +99,8 @@ jobs:
           ZX48_ROM_PATH: ${{ runner.temp }}/private-rom/48.rom
         run: |
           set -euo pipefail
+          mkdir -p fuse-build-logs
+          trap 'if test -f "$FUSE_BUILD_ROOT/libspectrum/config.log"; then cp "$FUSE_BUILD_ROOT/libspectrum/config.log" fuse-build-logs/libspectrum-config.log; fi; if test -f "$FUSE_BUILD_ROOT/fuse/config.log"; then cp "$FUSE_BUILD_ROOT/fuse/config.log" fuse-build-logs/fuse-config.log; fi' EXIT
           bash tools/fuse-smoke/build_fuse_wasm.sh
           for f in fuse.html fuse.js fuse.wasm fuse.data fuse-build-manifest.json; do
             test -s "$FUSE_BUILD_ROOT/fuse/$f"
@@ -196,4 +198,5 @@ jobs:
             fuse-smoke-results/
             fuse-smoke-server.log
             fuse-app-smoke-server.log
+            fuse-build-logs/
           if-no-files-found: warn

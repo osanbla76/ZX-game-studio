@@ -39,7 +39,7 @@ python3 "$root/tools/fuse-smoke/patch_fuse_emscripten.py" "$fuse_dir"
   ./autogen.sh
   export LIBSPECTRUM_CFLAGS="-I$libspectrum_dir"
   export LIBSPECTRUM_LIBS="$libspectrum_dir/.libs/libspectrum.a"
-  CFLAGS='-O2 -pthread' LDFLAGS='-pthread -sINITIAL_MEMORY=134217728 -sEXPORTED_RUNTIME_METHODS=callMain,FS -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_load_buffer' emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
+  CFLAGS='-O2 -pthread' LDFLAGS='-pthread -sINITIAL_MEMORY=134217728' emconfigure ./configure --with-null-ui --disable-sdl2 --without-gtk --disable-internal-tests
   emmake make -j2 fuse.html
   for file in fuse.html fuse.js fuse.wasm fuse.data; do test -s "$file"; done
 )
@@ -63,12 +63,10 @@ for rom in (build / "roms").glob("*.rom"):
     contents = rom.read_bytes()
     if contents and contents in data:
         raise SystemExit(f"Refusing to distribute ROM contents: {rom.name}")
-for symbol in (
-    "callMain", "FS", "_malloc", "_free",
-    "_fuse_browser_key_press", "_fuse_browser_key_release",
-    "_fuse_browser_release_all_keys", "_fuse_browser_keyboard_row",
-    "_fuse_browser_load_buffer",
-):
+for symbol in ("callMain", "FS", "_malloc", "_free",
+               "_fuse_browser_key_press", "_fuse_browser_key_release",
+               "_fuse_browser_release_all_keys", "_fuse_browser_keyboard_row",
+               "_fuse_browser_load_buffer"):
     if symbol not in metadata:
         raise SystemExit(f"Emscripten runtime does not export {symbol}")
 manifest = {
