@@ -247,7 +247,11 @@
       const pointer = Module._malloc(bytes.length);
       if (!pointer) throw new Error('No hay memoria disponible para este archivo.');
       try {
-        Module.HEAPU8.set(bytes, pointer);
+        const heap = Module.HEAPU8;
+        if (!(heap instanceof Uint8Array)) {
+          throw new Error('Fuse no exporta la vista HEAPU8 de memoria.');
+        }
+        heap.set(bytes, pointer);
         releaseAllKeys();
         const result = Module._fuse_browser_load_buffer(pointer, bytes.length, kind);
         if (result !== 0) throw new Error(`Fuse rechazó el archivo (código ${result}).`);

@@ -63,7 +63,7 @@ for rom in (build / "roms").glob("*.rom"):
     contents = rom.read_bytes()
     if contents and contents in data:
         raise SystemExit(f"Refusing to distribute ROM contents: {rom.name}")
-for symbol in ("callMain", "FS", "_malloc", "_free",
+for symbol in ("callMain", "FS", "HEAPU8", "_malloc", "_free",
                "_fuse_browser_key_press", "_fuse_browser_key_release",
                "_fuse_browser_release_all_keys", "_fuse_browser_keyboard_row",
                "_fuse_browser_load_buffer"):

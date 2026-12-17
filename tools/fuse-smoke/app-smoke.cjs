@@ -18,6 +18,17 @@ const check = (name, value) => {
   report.checks[name] = !!value;
   if (!value) throw new Error(`Failed check: ${name}`);
 };
+async function waitForFileLoad(page, name) {
+  const result = await page.waitForFunction(filename => {
+    const text = document.querySelector('#fileStatus').textContent;
+    if (text === `Cargado en Fuse: ${filename}` ||
+        text.startsWith(`No se pudo cargar ${filename}:`)) return text;
+    return false;
+  }, name);
+  const status = await result.jsonValue();
+  await result.dispose();
+  if (status !== `Cargado en Fuse: ${name}`) throw new Error(status);
+}
 
 function tapBlock(payload) {
   const checksum = payload.reduce((result, byte) => result ^ byte, 0);
@@ -117,6 +128,7 @@ function testZ80Snapshot() {
       ['fuse.js', 'fuse.wasm', 'fuse.data'].every(name =>
         report.assets[name]?.url === `${baseURL}/fuse-test/runtime/${name}` &&
         report.assets[name].status === 200 && report.assets[name].sha256 === manifest.assets[name]));
+    check('heapExport', await page.evaluate(() => window.Module.HEAPU8 instanceof Uint8Array));
     const sampleCanvas = () => page.evaluate(() => {
       const { data } = document.querySelector('#canvas').getContext('2d').getImageData(0, 0, 320, 240);
       let hash = 2166136261;
@@ -174,18 +186,20 @@ function testZ80Snapshot() {
       await capsRow() === capsBaseline && await sevenRow() === sevenBaseline);
 
     await page.locator('#game').setInputFiles({ name: 'smoke.tap', mimeType: 'application/octet-stream', buffer: basicTap() });
-    await page.waitForFunction(() => document.querySelector('#fileStatus').textContent.includes('Cargado en Fuse: smoke.tap'));
+    await waitForFileLoad(page, 'smoke.tap');
+    await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 1);
     check('tapAccepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.loadedFiles)) >= 1);
     await page.locator('#game').setInputFiles({ name: 'smoke.tzx', mimeType: 'application/octet-stream', buffer: basicTzx() });
-    await page.waitForFunction(() => document.querySelector('#fileStatus').textContent.includes('Cargado en Fuse: smoke.tzx'));
+    await waitForFileLoad(page, 'smoke.tzx');
+    await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 2);
     check('tzxAccepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.loadedFiles)) >= 2);
     await page.locator('#game').setInputFiles({ name: 'smoke.sna', mimeType: 'application/octet-stream', buffer: testSnapshot() });
-    await page.waitForFunction(() => document.querySelector('#fileStatus').textContent.includes('Cargado en Fuse: smoke.sna'));
+    await waitForFileLoad(page, 'smoke.sna');
     await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 3);
     const loaded = await page.evaluate(() => window.Module.fuse48ScreenStats);
     check('snaAccepted', loaded.lastLoadResult === 0);
     await page.locator('#game').setInputFiles({ name: 'smoke.z80', mimeType: 'application/octet-stream', buffer: testZ80Snapshot() });
-    await page.waitForFunction(() => document.querySelector('#fileStatus').textContent.includes('Cargado en Fuse: smoke.z80'));
+    await waitForFileLoad(page, 'smoke.z80');
     await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 4);
     check('z80Accepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.lastLoadResult)) === 0);
     await page.waitForFunction(() => {
