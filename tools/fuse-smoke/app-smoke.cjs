@@ -38,16 +38,21 @@ function tapBlock(payload) {
   return Buffer.concat([length, block]);
 }
 
-function basicTap(border) {
-  // Original program: 10 BORDER VAL "2" (or "4"), started on load.
-  const body = [0xe7, 0xb0, 0x22, 0x30 + border, 0x22, 0x0d];
+function basicTap(border, marker = false) {
+  // Original program, started on load. The optional POKEs mark the bitmap.
+  const val = text => [0xb0, 0x22, ...Buffer.from(text), 0x22];
+  const body = marker ? [
+    0xf4, ...val('22529'), 0x2c, ...val('71'), 0x3a,
+    0xf4, ...val('16385'), 0x2c, ...val('255'), 0x3a,
+    0xe7, ...val(String(border)), 0x0d
+  ] : [0xe7, ...val(String(border)), 0x0d];
   const program = [0, 10, body.length, 0, ...body];
   const header = [0, 0, ...Buffer.from('SMOKETEST '), program.length, 0, 10, 0, program.length, 0];
   return Buffer.concat([tapBlock(header), tapBlock([0xff, ...program])]);
 }
 
-function basicTzx(border) {
-  const tap = basicTap(border);
+function basicTzx(border, marker = false) {
+  const tap = basicTap(border, marker);
   const blocks = [];
   for (let offset = 0; offset < tap.length;) {
     const length = tap.readUInt16LE(offset);
@@ -62,18 +67,56 @@ function basicTzx(border) {
   return Buffer.concat([Buffer.from('ZXTape!\x1a\x01\x14', 'binary'), ...blocks]);
 }
 
-async function waitForBorder(page, name, rgb) {
+async function waitForBorder(page, name, rgb, marker = false) {
   report.checks[name] = false;
   try {
-    await page.waitForFunction(expected => {
-      const rgba = document.querySelector('#canvas').getContext('2d').getImageData(160, 10, 1, 1).data;
-      return expected.every((value, i) => rgba[i] === value);
-    }, rgb, { timeout: 75000 });
+    await page.waitForFunction(({ expected, marker }) => {
+      const ctx = document.querySelector('#canvas').getContext('2d');
+      const pixel = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+      return expected.every((value, i) => pixel(160, 10)[i] === value) &&
+        (!marker || (pixel(40, 24).every(value => value === 255) &&
+          pixel(40, 25).every(value => value === 0)));
+    }, { expected: rgb, marker }, { timeout: 75000 });
   } catch (error) {
     throw new Error(`${name}: tape program did not produce its expected border`, { cause: error });
   }
+  const completed = Date.now();
   check(name, true);
   await page.locator('#canvas').screenshot({ path: path.join(output, `${name}.png`) });
+  return completed;
+}
+
+async function authenticTape(page, format, border, rgb, expectedLoads) {
+  const name = `authentic.${format}`;
+  const buffer = format === 'tap' ? basicTap(border, true) : basicTzx(border, true);
+  const start = Date.now();
+  await page.locator('#game').setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+  await waitForFileLoad(page, name);
+  await page.waitForFunction(expected => window.Module.fuse48ScreenStats.loadedFiles >= expected, expectedLoads);
+  check(`${format}AuthenticSettings`, await page.evaluate(() => (Module._fuse_browser_tape_state() & 7) === 0));
+  await page.waitForFunction(() => {
+    const ctx = document.querySelector('#canvas').getContext('2d');
+    const top = ctx.getImageData(40, 24, 1, 1).data;
+    const bottom = ctx.getImageData(40, 25, 1, 1).data;
+    return !([0, 1, 2].every(i => top[i] === 255 && bottom[i] === 0));
+  }, null, { timeout: 30000 });
+  const firstFrame = await page.evaluate(() => Module.fuse48ScreenStats.frames);
+  await page.waitForFunction(() => (Module._fuse_browser_tape_state() & 8) !== 0, null, { timeout: 30000 });
+  check(`${format}AuthenticPlayback`, true);
+  await page.waitForFunction(() => document.querySelector('#tapeStatus').textContent.includes('reproduciendo'));
+  await page.waitForFunction(expected => {
+    const ctx = document.querySelector('#canvas').getContext('2d');
+    const pixel = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+    return expected.every((value, i) => pixel(160, 10)[i] === value) &&
+      pixel(40, 24).every(value => value === 255) &&
+      pixel(40, 25).every(value => value === 0);
+  }, rgb, { timeout: 75000 });
+  const frames = await page.evaluate(() => Module.fuse48ScreenStats.frames) - firstFrame;
+  const elapsedMs = Date.now() - start;
+  report[`${format}AuthenticTiming`] = { elapsedMs, emulatedMs: frames * 20 };
+  check(`${format}AuthenticProgramOutput`, frames >= 250 && elapsedMs >= 5000 &&
+    frames * 20 <= elapsedMs * 1.5 && elapsedMs <= frames * 30 + 2000);
+  await page.locator('#canvas').screenshot({ path: path.join(output, `${format}AuthenticProgramOutput.png`) });
 }
 
 function testSnapshot() {
@@ -203,16 +246,26 @@ function testZ80Snapshot() {
     const borderBeforeTape = await page.evaluate(() =>
       Array.from(document.querySelector('#canvas').getContext('2d').getImageData(160, 10, 1, 1).data.slice(0, 3)));
     check('tapBorderInitiallyDifferent', borderBeforeTape.join(',') !== '192,0,0');
-    await page.locator('#game').setInputFiles({ name: 'smoke.tap', mimeType: 'application/octet-stream', buffer: basicTap(2) });
+    check('fastTapeDefault', await page.locator('#tapeMode').inputValue() === 'fast');
+    const fastTapStart = Date.now();
+    await page.locator('#game').setInputFiles({ name: 'smoke.tap', mimeType: 'application/octet-stream', buffer: basicTap(2, true) });
     await waitForFileLoad(page, 'smoke.tap');
     await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 1);
     check('tapAccepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.loadedFiles)) >= 1);
-    await waitForBorder(page, 'tapProgramOutput', [192, 0, 0]);
-    await page.locator('#game').setInputFiles({ name: 'smoke.tzx', mimeType: 'application/octet-stream', buffer: basicTzx(4) });
+    check('fastTapeSettings', await page.evaluate(() => (Module._fuse_browser_tape_state() & 7) === 7));
+    report.fastTapElapsedMs = await waitForBorder(page, 'tapProgramOutput', [192, 0, 0], true) - fastTapStart;
+    const fastTzxStart = Date.now();
+    await page.locator('#game').setInputFiles({ name: 'smoke.tzx', mimeType: 'application/octet-stream', buffer: basicTzx(4, true) });
     await waitForFileLoad(page, 'smoke.tzx');
     await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 2);
     check('tzxAccepted', (await page.evaluate(() => window.Module.fuse48ScreenStats.loadedFiles)) >= 2);
-    await waitForBorder(page, 'tzxProgramOutput', [0, 192, 0]);
+    report.fastTzxElapsedMs = await waitForBorder(page, 'tzxProgramOutput', [0, 192, 0], true) - fastTzxStart;
+    await page.waitForFunction(() => (Module._fuse_browser_tape_state() & 24) === 0, null, { timeout: 30000 });
+    const speedStart = await page.evaluate(() => ({ frames: Module.fuse48ScreenStats.frames, time: performance.now() }));
+    await page.waitForTimeout(3000);
+    const speedEnd = await page.evaluate(() => ({ frames: Module.fuse48ScreenStats.frames, time: performance.now() }));
+    report.normalFramesPerSecond = (speedEnd.frames - speedStart.frames) * 1000 / (speedEnd.time - speedStart.time);
+    check('normalSpeedAfterFastLoading', report.normalFramesPerSecond >= 30 && report.normalFramesPerSecond <= 65);
     await page.locator('#game').setInputFiles({ name: 'smoke.sna', mimeType: 'application/octet-stream', buffer: testSnapshot() });
     await waitForFileLoad(page, 'smoke.sna');
     await page.waitForFunction(() => window.Module.fuse48ScreenStats.loadedFiles >= 3);
@@ -227,6 +280,12 @@ function testZ80Snapshot() {
       return rgba[0] === 255 && rgba[1] === 255 && rgba[2] === 255;
     }, null, { timeout: 10000 });
     check('snapshotProgramOutput', true);
+    await page.locator('#tapeMode').selectOption('authentic');
+    await authenticTape(page, 'tap', 2, [192, 0, 0], 5);
+    await authenticTape(page, 'tzx', 4, [0, 192, 0], 6);
+    check('fastLoadingFasterThanAuthentic',
+      report.fastTapElapsedMs < report.tapAuthenticTiming.elapsedMs &&
+      report.fastTzxElapsedMs < report.tzxAuthenticTiming.elapsedMs);
     await page.locator('[data-tab="basic"]').click();
     check('basicEditorPreserved', await page.locator('#code').isVisible());
     await page.locator('[data-tab="play"]').click();

@@ -172,13 +172,37 @@ fuse_browser_keyboard_row( int row )
 }
 
 EMSCRIPTEN_KEEPALIVE int
-fuse_browser_load_buffer( unsigned char *buffer, size_t length, int kind )
+fuse_browser_tape_state( void )
+{
+  return ( settings_current.tape_traps ? 1 : 0 ) |
+         ( settings_current.fastload ? 2 : 0 ) |
+         ( settings_current.accelerate_loader ? 4 : 0 ) |
+         ( tape_is_playing() ? 8 : 0 ) |
+         ( phantom_typist_is_active() ? 16 : 0 );
+}
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_load_buffer( unsigned char *buffer, size_t length, int kind,
+                          int fast_tape )
 {
   int error;
   libspectrum_id_t type;
   if( !buffer || !length || length > 16 * 1024 * 1024 ||
-      kind < 0 || kind > 4 )
+      kind < 0 || kind > 4 || ( fast_tape != 0 && fast_tape != 1 ) )
     return zx_browser_last_load_result = 1;
+
+  if( kind < 2 ) {
+    /* Stop with the old settings so Fuse restores its sound/timer state. */
+    int was_playing = tape_is_playing();
+    error = tape_stop();
+    if( error ) return zx_browser_last_load_result = error;
+    if( !was_playing && phantom_typist_is_active() )
+      timer_stop_fastloading();
+    phantom_typist_deactivate();
+    settings_current.tape_traps = fast_tape;
+    settings_current.fastload = fast_tape;
+    settings_current.accelerate_loader = fast_tape;
+  }
 
   switch( kind ) {
   case 0: type = LIBSPECTRUM_ID_TAPE_TAP; break;
@@ -206,11 +230,35 @@ fuse_browser_load_buffer( unsigned char *buffer, size_t length, int kind )
 static void
 fuse_browser_frame( void )
 {
+  static double previous_time, credit;
+  static int was_fast;
+  double now = emscripten_get_now(), deadline = now + 8.0;
+  int fast;
+
   if( fuse_exiting ) {
     emscripten_cancel_main_loop();
     return;
   }
-  fuse_dispatch_legacy_batch();
+  fast = settings_current.fastload && timer_fastloading_active();
+  if( !previous_time || was_fast ) previous_time = now;
+  credit += ( now - previous_time ) / 20.0;
+  if( credit > 3.0 ) credit = 3.0;
+  previous_time = now;
+  was_fast = fast;
+  if( fast ) credit = 0;
+
+  while( !fuse_exiting && ( fast || credit >= 1.0 ) ) {
+    libspectrum_dword frame = spectrum_get_frame_count();
+    fuse_dispatch_legacy_batch();
+    if( spectrum_get_frame_count() != frame && !fast ) credit -= 1.0;
+    fast = settings_current.fastload && timer_fastloading_active();
+    if( fast != was_fast ) {
+      credit = 0;
+      was_fast = fast;
+      break;
+    }
+    if( emscripten_get_now() >= deadline ) break;
+  }
 }
 #endif
 
@@ -225,7 +273,7 @@ fuse_browser_frame( void )
     source = source.replace(anchor, callback + anchor, 1)
     source = loop.sub(
         lambda match: '''#ifdef __EMSCRIPTEN__
-          emscripten_set_main_loop( fuse_browser_frame, 50, 1 );
+          emscripten_set_main_loop( fuse_browser_frame, 0, 1 );
 #else
           while( !fuse_exiting ) {
             fuse_dispatch_legacy_batch();
@@ -233,6 +281,29 @@ fuse_browser_frame( void )
 #endif''',
         source,
         count=1,
+    )
+    path.write_text(source)
+
+
+def patch_browser_timer(root: Path) -> None:
+    path = root / "timer/timer.c"
+    source = path.read_text()
+    source = replace_once(
+        source,
+        '''  long tstates;
+
+  if( sound_enabled && settings_current.sound ) {''',
+        '''  long tstates;
+
+#ifdef __EMSCRIPTEN__
+  /* The browser callback paces frames and yields instead of sleeping here. */
+  event_add( last_tstates + machine_current->timings.tstates_per_frame,
+             timer_event );
+  return;
+#endif
+
+  if( sound_enabled && settings_current.sound ) {''',
+        "nonblocking browser timer",
     )
     path.write_text(source)
 
@@ -344,7 +415,7 @@ def patch_web_package(root: Path) -> None:
         "fuse_LDFLAGS += --preload-file emscripten-data@/",
         """fuse_LDFLAGS += --preload-file emscripten-data@/
 fuse_LDFLAGS += -sEXPORTED_RUNTIME_METHODS=callMain,FS,HEAPU8
-fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_load_buffer""",
+fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_tape_state,_fuse_browser_load_buffer""",
         "Fuse runtime and browser bridge linker exports",
     )
     path.write_text(source)
@@ -382,6 +453,7 @@ def main() -> None:
         raise SystemExit(f"Not a Fuse source directory: {root}")
     patch_paths(root)
     patch_main_loop(root)
+    patch_browser_timer(root)
     patch_null_ui(root)
     patch_web_package(root)
     print("Applied checked Emscripten paths, main-loop, and framebuffer patches")

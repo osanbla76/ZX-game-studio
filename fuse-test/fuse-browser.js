@@ -43,9 +43,24 @@
   const gameInput = document.getElementById('game');
   const inputStatus = document.getElementById('inputStatus');
   const fileStatus = document.getElementById('fileStatus');
+  const tapeLabel = document.createElement('label');
+  tapeLabel.textContent = 'Carga de cinta ';
+  const tapeMode = document.createElement('select');
+  tapeMode.id = 'tapeMode';
+  tapeMode.append(new Option('Rápida (predeterminada)', 'fast'),
+    new Option('Auténtica (tiempo original)', 'authentic'));
+  tapeLabel.appendChild(tapeMode);
+  fileStatus.before(tapeLabel);
+  const tapeStatus = document.createElement('p');
+  tapeStatus.id = 'tapeStatus';
+  tapeStatus.className = 'muted';
+  tapeStatus.setAttribute('aria-live', 'polite');
+  fileStatus.after(tapeStatus);
   let romBytes = null;
   let runtimeReady = false;
   let emulatorStarted = false;
+  let tapeTimer = null;
+  let loadSequence = 0;
   const pointerKeys = new Map();
   const physicalKeys = new Map();
   const heldKeys = new Map();
@@ -220,9 +235,14 @@
   });
 
   gameInput.accept = '.tap,.tzx,.z80,.sna,.szx,.dsk';
+  tapeMode.addEventListener('change', () => {
+    setStatus(tapeStatus, 'El modo se aplicará al seleccionar de nuevo una cinta.');
+  });
   gameInput.addEventListener('change', async () => {
     const file = gameInput.files?.[0];
     if (!file) return;
+    const sequence = ++loadSequence;
+    const fastTape = tapeMode.value === 'fast';
     if (!emulatorStarted) {
       setStatus(fileStatus, 'Inicia primero el Spectrum 48K con una ROM local.');
       gameInput.value = '';
@@ -242,8 +262,12 @@
       return;
     }
     setStatus(fileStatus, `Cargando ${file.name}…`);
+    clearInterval(tapeTimer);
+    tapeTimer = null;
+    setStatus(tapeStatus, '');
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (sequence !== loadSequence) return;
       const pointer = Module._malloc(bytes.length);
       if (!pointer) throw new Error('No hay memoria disponible para este archivo.');
       try {
@@ -253,16 +277,36 @@
         }
         heap.set(bytes, pointer);
         releaseAllKeys();
-        const result = Module._fuse_browser_load_buffer(pointer, bytes.length, kind);
+        const result = Module._fuse_browser_load_buffer(pointer, bytes.length, kind, Number(fastTape));
         if (result !== 0) throw new Error(`Fuse rechazó el archivo (código ${result}).`);
       } finally {
         Module._free(pointer);
       }
       setStatus(fileStatus, `Cargado en Fuse: ${file.name}`);
+      if (kind < 2) {
+        const modeName = fastTape ? 'rápida' : 'auténtica';
+        let previous = -1;
+        const updateTapeStatus = () => {
+          const state = Module._fuse_browser_tape_state();
+          const phase = state & 8 ? 1 : state & 16 ? 0 : 2;
+          if (phase === previous) return;
+          previous = phase;
+          const message = phase === 0 ? 'preparando carga automática' :
+            phase === 1 ? 'reproduciendo cinta' : 'cinta detenida; comprueba el resultado en pantalla';
+          setStatus(tapeStatus, `Carga ${modeName}: ${message}.`);
+        };
+        updateTapeStatus();
+        tapeTimer = setInterval(updateTapeStatus, 250);
+      }
     } catch (error) {
-      setStatus(fileStatus, `No se pudo cargar ${file.name}: ${error.message}`);
+      if (sequence === loadSequence) {
+        setStatus(fileStatus, `No se pudo cargar ${file.name}: ${error.message}`);
+        setStatus(tapeStatus, kind >= 2 ? 'Comprueba que el snapshot sea compatible con Fuse.' : fastTape
+          ? 'Si el cargador es incompatible con el modo rápido, selecciona carga auténtica y vuelve a abrir la cinta.'
+          : 'Comprueba que el programa sea compatible con Fuse y con la ROM seleccionada.');
+      }
     } finally {
-      gameInput.value = '';
+      if (sequence === loadSequence) gameInput.value = '';
     }
   });
 

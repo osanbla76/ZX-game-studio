@@ -42,6 +42,21 @@ Fuse reinicia la máquina y usa su mecanógrafo automático para introducir
 demuestra reproducción por señal ni compatibilidad con todas las
 codificaciones o protecciones TZX.
 
+### Modos de carga de cinta
+
+La integración en desarrollo añade un selector junto al archivo: rápida por
+defecto y auténtica como alternativa. El modo elegido se aplica al volver a
+seleccionar la cinta. La carga rápida usa las trampas y aceleraciones de Fuse;
+la auténtica las desactiva y reproduce los pulsos a velocidad de emulación
+normal. Si un cargador es incompatible con el modo rápido, se puede seleccionar
+el auténtico y volver a abrir la cinta. Insertar el archivo no garantiza que
+el programa haya terminado de cargar; hay que comprobar la pantalla.
+
+La prueba ampliada está preparada para medir los dos modos con programas BASIC
+originales y comprobar por separado ejecución, estado de reproducción y
+velocidad posterior. Estos cambios todavía necesitan compilarse y validarse en
+el workflow; la ejecución 50108281938 no los verificó.
+
 ## Preparación para otros modelos
 
 Fuse incluye los identificadores `128`, `plus2a` y `plus3`. El primero requiere
