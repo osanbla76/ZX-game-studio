@@ -16,6 +16,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      - name: Fetch SHA-256 repository branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+          git remote set-url origin "https://github.com/${REPOSITORY}.git"
+
       - name: Install Emscripten
         uses: mymindstorm/setup-emsdk@v14
         with:
@@ -26,8 +38,12 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y autoconf automake libtool pkg-config
-          git clone --depth 1 https://github.com/fuse-emulator/libspectrum.git /tmp/libspectrum
-          git clone --depth 1 https://github.com/fuse-emulator/fuse.git /tmp/fuse
+          git clone --depth 1 --no-checkout https://github.com/fuse-emulator/libspectrum.git /tmp/libspectrum
+          git -C /tmp/libspectrum fetch --depth 1 origin 7d7ad8e3a9ea9bdefe2382dfc923d9e6340813d2
+          git -C /tmp/libspectrum checkout --detach FETCH_HEAD
+          git clone --depth 1 --no-checkout https://github.com/fuse-emulator/fuse.git /tmp/fuse
+          git -C /tmp/fuse fetch --depth 1 origin 1f77e1d49e69d898e37b626eb55b5b5fc0134702
+          git -C /tmp/fuse checkout --detach FETCH_HEAD
           git -C /tmp/fuse rev-parse HEAD
           git -C /tmp/libspectrum rev-parse HEAD
 
@@ -41,63 +57,8 @@ jobs:
           emmake make -j2
           test -s .libs/libspectrum.a
 
-      - name: Patch Linux paths and main loop for Emscripten
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          # Keep the already diagnosed Linux /proc/self/exe workaround.
-          p=Path('/tmp/fuse/compat/linux/relative_paths.c')
-          s=p.read_text()
-          needle='ssize_t retval = readlink( "/proc/self/exe", buffer, bufsize - 1 );'
-          closing="buffer[ retval ] = '\\0';"
-          if s.count(needle)!=1 or s.count(closing)!=1:
-              raise SystemExit('Linux path source changed: refusing unverified patch')
-          replacement='''#ifdef __EMSCRIPTEN__
-            if( !getcwd( buffer, bufsize ) ) {
-              ui_error( UI_ERROR_ERROR, "Emscripten getcwd failed: %s", strerror( errno ) );
-              fuse_abort();
-            }
-            return;
-          #else
-            '''+needle
-          s=s.replace(needle,replacement,1).replace(closing,closing+'\n#endif /* __EMSCRIPTEN__ */',1)
-          p.write_text(s)
-
-          # Replace only the confirmed legacy runner loop. Do not alter the
-          # Z80 opcode batch, frame events or host debugger functions.
-          p=Path('/tmp/fuse/fuse.c')
-          s=p.read_text()
-          anchor='static void\nfuse_dispatch_host_batch('
-          callback='''#ifdef __EMSCRIPTEN__
-          static void
-          fuse_browser_frame( void )
-          {
-            if( fuse_exiting ) {
-              emscripten_cancel_main_loop();
-              return;
-            }
-            fuse_dispatch_legacy_batch();
-          }
-          #endif
-
-          '''
-          pattern=r'(?m)^([ \t]*)while\( !fuse_exiting \) \{\s*\n[ \t]*fuse_dispatch_legacy_batch\(\);\s*\n[ \t]*\}'
-          new='''#ifdef __EMSCRIPTEN__
-              emscripten_set_main_loop( fuse_browser_frame, 50, 1 );
-          #else
-              while( !fuse_exiting ) {
-                fuse_dispatch_legacy_batch();
-              }
-          #endif'''
-          if s.count(anchor)!=1 or len(re.findall(pattern,s))!=1:
-              raise SystemExit('Fuse main-loop source changed: refusing unverified patch')
-          s='#ifdef __EMSCRIPTEN__\n#include <emscripten/emscripten.h>\n#endif\n'+s
-          s=s.replace(anchor,callback+anchor,1)
-          s=re.sub(pattern,lambda m:new,s,count=1)
-          p.write_text(s)
-          print('Patched paths and one main-loop call site')
-          PY
+      - name: Patch Fuse for Emscripten
+        run: python3 tools/fuse-smoke/patch_fuse_emscripten.py /tmp/fuse
 
       - name: Configure and build Fuse
         run: |
@@ -110,13 +71,66 @@ jobs:
           emmake make -j2 fuse.html
           for f in fuse.html fuse.js fuse.wasm fuse.data; do test -s "$f"; done
 
+      - name: Record ROM build evidence
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          source = Path('/tmp/fuse/roms/48.rom').read_bytes()
+          data = Path('/tmp/fuse/fuse.data').read_bytes()
+          metadata = Path('/tmp/fuse/fuse.js').read_text()
+          import re
+          match = re.search(
+              r'["\']?filename["\']?\s*:\s*["\']/roms/48\.rom["\']\s*,\s*'
+              r'["\']?start["\']?\s*:\s*(\d+)\s*,\s*'
+              r'["\']?end["\']?\s*:\s*(\d+)',
+              metadata,
+          )
+          if not match:
+              raise SystemExit('48K ROM is absent from Emscripten preload manifest')
+          start, end = map(int, match.groups())
+          packaged = data[start:end]
+          if len(source) != 16384 or packaged != source:
+              raise SystemExit('Packaged Spectrum 48K ROM does not match the licensed source ROM')
+          print(f'48K ROM bytes: {len(packaged)}')
+          print(f'48K ROM SHA-256: {hashlib.sha256(packaged).hexdigest()}')
+          PY
+
+      - name: Install Chromium smoke-test dependencies
+        run: |
+          set -euo pipefail
+          timeout 120s npm install --no-save playwright@1.58.2
+          timeout 180s npx playwright install --with-deps chromium
+
+      - name: Run 48K video and Z80 smoke test
+        run: |
+          set -euo pipefail
+          cp /tmp/fuse/fuse.html /tmp/fuse/fuse.js /tmp/fuse/fuse.wasm /tmp/fuse/fuse.data fuse-test/
+          mkdir -p fuse-smoke-results
+          python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          FUSE_REQUIRE_48K_VIDEO=1 timeout 105s node tools/fuse-smoke/smoke.cjs
+
+      - name: Save Chromium and ROM diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuse-48k-video-diagnostics
+          path: |
+            fuse-smoke-results/
+            fuse-smoke-server.log
+          if-no-files-found: warn
+
       - name: Save experimental build
         uses: actions/upload-artifact@v4
         with:
-          name: fuse-wasm-mainloop-experimental
+          name: fuse-wasm-48k-video
           path: |
             /tmp/fuse/fuse.html
             /tmp/fuse/fuse.js
             /tmp/fuse/fuse.wasm
             /tmp/fuse/fuse.data
+            fuse-test/ROM-LICENSE.txt
           if-no-files-found: error

@@ -1,0 +1,16 @@
+Spectrum 48K ROM (roms/48.rom)
+
+Source: fuse-emulator/fuse, revision
+1f77e1d49e69d898e37b626eb55b5b5fc0134702.
+Source file SHA-256:
+d55daa439b673b0e3f5897f99ac37ecb45f974d1862b4dadb85dec34af99cb42.
+
+The upstream notice in roms/README.copyright states:
+
+“These are copyright Amstrad, who allow distribution of the ROMs but retain
+the copyright. You may not sell the ROMs or embed the ROMs in hardware,
+although it is allowed to sell a product which contains the ROMs, so long as
+the charge is being made for the product, not for the ROMs themselves.”
+
+Upstream notice:
+https://github.com/fuse-emulator/fuse/blob/1f77e1d49e69d898e37b626eb55b5b5fc0134702/roms/README.copyright

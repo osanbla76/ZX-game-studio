@@ -1,0 +1,226 @@
+{
+  "started": "2026-12-14T16:27:41.785Z",
+  "videoValidation": false,
+  "navigation": {
+    "status": 200
+  },
+  "responses": [
+    {
+      "url": "http://127.0.0.1:8765/fuse.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8765/fuse.data",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8765/fuse.wasm",
+      "status": 200
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-14T16:27:42.555Z",
+      "kind": "console-log",
+      "message": ""
+    },
+    {
+      "at": "2026-12-14T16:27:42.556Z",
+      "kind": "console-log",
+      "message": "The Free Unix Spectrum Emulator (Fuse) version 1.10.2."
+    },
+    {
+      "at": "2026-12-14T16:27:42.556Z",
+      "kind": "console-log",
+      "message": "(c) 1999-2026 Philip Kendall and others; see the file"
+    },
+    {
+      "at": "2026-12-14T16:27:42.557Z",
+      "kind": "console-log",
+      "message": "'AUTHORS' for more details."
+    },
+    {
+      "at": "2026-12-14T16:27:42.559Z",
+      "kind": "console-log",
+      "message": ""
+    },
+    {
+      "at": "2026-12-14T16:27:42.559Z",
+      "kind": "console-log",
+      "message": "For help, please mail <fuse-emulator-devel@lists.sf.net> or use"
+    },
+    {
+      "at": "2026-12-14T16:27:42.559Z",
+      "kind": "console-log",
+      "message": "the forums at <https://sourceforge.net/p/fuse-emulator/discussion/>."
+    },
+    {
+      "at": "2026-12-14T16:27:42.559Z",
+      "kind": "console-log",
+      "message": ""
+    },
+    {
+      "at": "2026-12-14T16:27:42.560Z",
+      "kind": "console-log",
+      "message": "This program is distributed in the hope that it will be useful,"
+    },
+    {
+      "at": "2026-12-14T16:27:42.560Z",
+      "kind": "console-log",
+      "message": "but WITHOUT ANY WARRANTY; without even the implied warranty of"
+    },
+    {
+      "at": "2026-12-14T16:27:42.560Z",
+      "kind": "console-log",
+      "message": "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the"
+    },
+    {
+      "at": "2026-12-14T16:27:42.562Z",
+      "kind": "console-log",
+      "message": "GNU General Public License for more details."
+    },
+    {
+      "at": "2026-12-14T16:27:42.562Z",
+      "kind": "console-log",
+      "message": ""
+    },
+    {
+      "at": "2026-12-14T16:28:12.503Z",
+      "kind": "page",
+      "message": "Page closed"
+    },
+    {
+      "at": "2026-12-14T16:28:12.537Z",
+      "kind": "browser",
+      "message": "Chromium disconnected"
+    }
+  ],
+  "samples": [
+    {
+      "second": 3,
+      "monotonicSeconds": 863.916231775,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.137959,
+        "TaskDuration": 0.336189,
+        "JSHeapUsedSize": 1693988
+      }
+    },
+    {
+      "second": 6,
+      "monotonicSeconds": 866.918471789,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.160025,
+        "TaskDuration": 0.361154,
+        "JSHeapUsedSize": 1744560
+      }
+    },
+    {
+      "second": 9,
+      "monotonicSeconds": 869.920741492,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.182242,
+        "TaskDuration": 0.385653,
+        "JSHeapUsedSize": 1800144
+      }
+    },
+    {
+      "second": 12,
+      "monotonicSeconds": 872.92324919,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.207708,
+        "TaskDuration": 0.413674,
+        "JSHeapUsedSize": 1839724
+      }
+    },
+    {
+      "second": 15,
+      "monotonicSeconds": 875.925809004,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.227909,
+        "TaskDuration": 0.436465,
+        "JSHeapUsedSize": 1861024
+      }
+    },
+    {
+      "second": 18,
+      "monotonicSeconds": 878.928208701,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.249457,
+        "TaskDuration": 0.460658,
+        "JSHeapUsedSize": 1882240
+      }
+    },
+    {
+      "second": 21,
+      "monotonicSeconds": 881.930744575,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.279928,
+        "TaskDuration": 0.494111,
+        "JSHeapUsedSize": 1903984
+      }
+    },
+    {
+      "second": 24,
+      "monotonicSeconds": 884.933829657,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.299192,
+        "TaskDuration": 0.515855,
+        "JSHeapUsedSize": 1925220
+      }
+    },
+    {
+      "second": 27,
+      "monotonicSeconds": 887.937518196,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.318316,
+        "TaskDuration": 0.537041,
+        "JSHeapUsedSize": 1946508
+      }
+    },
+    {
+      "second": 30,
+      "monotonicSeconds": 890.939401815,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.337991,
+        "TaskDuration": 0.558987,
+        "JSHeapUsedSize": 1967772
+      }
+    }
+  ],
+  "conclusion": "browser-responsive-fuse-started-not-emulation-verified",
+  "pageState": {
+    "isolated": true,
+    "title": "Emscripten-Generated Code",
+    "started": true
+  },
+  "abortedErrors": [],
+  "emulation": {
+    "skipped": true
+  },
+  "mainThread": {
+    "elapsedSeconds": 30.024,
+    "taskDurationSeconds": 0.47,
+    "taskRatio": 0.016
+  },
+  "finished": "2026-12-14T16:28:12.473Z"
+}

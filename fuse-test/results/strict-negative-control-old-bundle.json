@@ -1,0 +1,1556 @@
+{
+  "started": "2026-12-14T16:33:14.132Z",
+  "videoValidation": true,
+  "navigation": {
+    "status": 200
+  },
+  "responses": [
+    {
+      "url": "http://127.0.0.1:8765/fuse.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8765/fuse.data",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8765/fuse.wasm",
+      "status": 200
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-14T16:33:14.863Z",
+      "kind": "console-log",
+      "message": ""
+    },
+    {
+      "at": "2026-12-14T16:33:14.864Z",
+      "kind": "console-log",
+      "message": "The Free Unix Spectrum Emulator (Fuse) version 1.10.2."
+    },
+    {
+      "at": "2026-12-14T16:33:14.865Z",
+      "kind": "console-log",
+      "message": "(c) 1999-2026 Philip Kendall and others; see the file"
+    },
+    {
+      "at": "2026-12-14T16:33:14.866Z",
+      "kind": "console-log",
+      "message": "'AUTHORS' for more details."
+    },
+    {
+      "at": "2026-12-14T16:33:14.866Z",
+      "kind": "console-log",
+      "message": ""
+    },
+    {
+      "at": "2026-12-14T16:33:14.867Z",
+      "kind": "console-log",
+      "message": "For help, please mail <fuse-emulator-devel@lists.sf.net> or use"
+    },
+    {
+      "at": "2026-12-14T16:33:14.869Z",
+      "kind": "console-log",
+      "message": "the forums at <https://sourceforge.net/p/fuse-emulator/discussion/>."
+    },
+    {
+      "at": "2026-12-14T16:33:14.869Z",
+      "kind": "console-log",
+      "message": ""
+    },
+    {
+      "at": "2026-12-14T16:33:14.869Z",
+      "kind": "console-log",
+      "message": "This program is distributed in the hope that it will be useful,"
+    },
+    {
+      "at": "2026-12-14T16:33:14.870Z",
+      "kind": "console-log",
+      "message": "but WITHOUT ANY WARRANTY; without even the implied warranty of"
+    },
+    {
+      "at": "2026-12-14T16:33:14.870Z",
+      "kind": "console-log",
+      "message": "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the"
+    },
+    {
+      "at": "2026-12-14T16:33:14.870Z",
+      "kind": "console-log",
+      "message": "GNU General Public License for more details."
+    },
+    {
+      "at": "2026-12-14T16:33:14.870Z",
+      "kind": "console-log",
+      "message": ""
+    },
+    {
+      "at": "2026-12-14T16:33:45.117Z",
+      "kind": "page",
+      "message": "Page closed"
+    },
+    {
+      "at": "2026-12-14T16:33:45.156Z",
+      "kind": "browser",
+      "message": "Chromium disconnected"
+    }
+  ],
+  "samples": [
+    {
+      "second": 0.25,
+      "monotonicSeconds": 1193.479529204,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.079269,
+        "TaskDuration": 0.278193,
+        "JSHeapUsedSize": 1416756
+      },
+      "video": null
+    },
+    {
+      "second": 0.5,
+      "monotonicSeconds": 1193.745290347,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.084944,
+        "TaskDuration": 0.29437,
+        "JSHeapUsedSize": 1589636
+      },
+      "video": null
+    },
+    {
+      "second": 0.75,
+      "monotonicSeconds": 1193.999116004,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.094124,
+        "TaskDuration": 0.304192,
+        "JSHeapUsedSize": 1596260
+      },
+      "video": null
+    },
+    {
+      "second": 1,
+      "monotonicSeconds": 1194.254119354,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.100872,
+        "TaskDuration": 0.313187,
+        "JSHeapUsedSize": 1602784
+      },
+      "video": null
+    },
+    {
+      "second": 1.25,
+      "monotonicSeconds": 1194.507282726,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.103699,
+        "TaskDuration": 0.318412,
+        "JSHeapUsedSize": 1830920
+      },
+      "video": null
+    },
+    {
+      "second": 1.5,
+      "monotonicSeconds": 1194.760079403,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.106136,
+        "TaskDuration": 0.321456,
+        "JSHeapUsedSize": 1837432
+      },
+      "video": null
+    },
+    {
+      "second": 1.75,
+      "monotonicSeconds": 1195.012184681,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.108612,
+        "TaskDuration": 0.324562,
+        "JSHeapUsedSize": 1844280
+      },
+      "video": null
+    },
+    {
+      "second": 2,
+      "monotonicSeconds": 1195.268221388,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.111099,
+        "TaskDuration": 0.327546,
+        "JSHeapUsedSize": 1858004
+      },
+      "video": null
+    },
+    {
+      "second": 2.25,
+      "monotonicSeconds": 1195.521029161,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.113062,
+        "TaskDuration": 0.330176,
+        "JSHeapUsedSize": 1865068
+      },
+      "video": null
+    },
+    {
+      "second": 2.5,
+      "monotonicSeconds": 1195.773211985,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.114617,
+        "TaskDuration": 0.332193,
+        "JSHeapUsedSize": 1904432
+      },
+      "video": null
+    },
+    {
+      "second": 2.75,
+      "monotonicSeconds": 1196.025810397,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.116319,
+        "TaskDuration": 0.334488,
+        "JSHeapUsedSize": 1916076
+      },
+      "video": null
+    },
+    {
+      "second": 3,
+      "monotonicSeconds": 1196.278942122,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.118092,
+        "TaskDuration": 0.337103,
+        "JSHeapUsedSize": 1922688
+      },
+      "video": null
+    },
+    {
+      "second": 3.25,
+      "monotonicSeconds": 1196.530436282,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.119883,
+        "TaskDuration": 0.339468,
+        "JSHeapUsedSize": 1929208
+      },
+      "video": null
+    },
+    {
+      "second": 3.5,
+      "monotonicSeconds": 1196.782372969,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.121445,
+        "TaskDuration": 0.342189,
+        "JSHeapUsedSize": 1935680
+      },
+      "video": null
+    },
+    {
+      "second": 3.75,
+      "monotonicSeconds": 1197.035021706,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.123316,
+        "TaskDuration": 0.344684,
+        "JSHeapUsedSize": 1942152
+      },
+      "video": null
+    },
+    {
+      "second": 4,
+      "monotonicSeconds": 1197.28717124,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.125168,
+        "TaskDuration": 0.347182,
+        "JSHeapUsedSize": 1948936
+      },
+      "video": null
+    },
+    {
+      "second": 4.25,
+      "monotonicSeconds": 1197.539255086,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.126883,
+        "TaskDuration": 0.349282,
+        "JSHeapUsedSize": 1955408
+      },
+      "video": null
+    },
+    {
+      "second": 4.5,
+      "monotonicSeconds": 1197.792092073,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.128664,
+        "TaskDuration": 0.352054,
+        "JSHeapUsedSize": 1961880
+      },
+      "video": null
+    },
+    {
+      "second": 4.75,
+      "monotonicSeconds": 1198.047404322,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.130482,
+        "TaskDuration": 0.354383,
+        "JSHeapUsedSize": 1968424
+      },
+      "video": null
+    },
+    {
+      "second": 5,
+      "monotonicSeconds": 1198.300054331,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.132123,
+        "TaskDuration": 0.356574,
+        "JSHeapUsedSize": 1974896
+      },
+      "video": null
+    },
+    {
+      "second": 5.25,
+      "monotonicSeconds": 1198.55277918,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.134102,
+        "TaskDuration": 0.35961,
+        "JSHeapUsedSize": 1983148
+      },
+      "video": null
+    },
+    {
+      "second": 5.5,
+      "monotonicSeconds": 1198.804362512,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.135727,
+        "TaskDuration": 0.361735,
+        "JSHeapUsedSize": 1989620
+      },
+      "video": null
+    },
+    {
+      "second": 5.75,
+      "monotonicSeconds": 1199.057853101,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.137589,
+        "TaskDuration": 0.364255,
+        "JSHeapUsedSize": 1996404
+      },
+      "video": null
+    },
+    {
+      "second": 6,
+      "monotonicSeconds": 1199.310753192,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.13953,
+        "TaskDuration": 0.367883,
+        "JSHeapUsedSize": 2002876
+      },
+      "video": null
+    },
+    {
+      "second": 6.25,
+      "monotonicSeconds": 1199.563710728,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.141338,
+        "TaskDuration": 0.370286,
+        "JSHeapUsedSize": 2009348
+      },
+      "video": null
+    },
+    {
+      "second": 6.5,
+      "monotonicSeconds": 1199.815446607,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.143075,
+        "TaskDuration": 0.372536,
+        "JSHeapUsedSize": 2015820
+      },
+      "video": null
+    },
+    {
+      "second": 6.75,
+      "monotonicSeconds": 1200.068292867,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.144822,
+        "TaskDuration": 0.374949,
+        "JSHeapUsedSize": 2022316
+      },
+      "video": null
+    },
+    {
+      "second": 7,
+      "monotonicSeconds": 1200.320135345,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.146956,
+        "TaskDuration": 0.377596,
+        "JSHeapUsedSize": 2028788
+      },
+      "video": null
+    },
+    {
+      "second": 7.25,
+      "monotonicSeconds": 1200.572752775,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.148553,
+        "TaskDuration": 0.379813,
+        "JSHeapUsedSize": 2035272
+      },
+      "video": null
+    },
+    {
+      "second": 7.5,
+      "monotonicSeconds": 1200.826062795,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.150378,
+        "TaskDuration": 0.382336,
+        "JSHeapUsedSize": 2041744
+      },
+      "video": null
+    },
+    {
+      "second": 7.75,
+      "monotonicSeconds": 1201.078496422,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.152304,
+        "TaskDuration": 0.384846,
+        "JSHeapUsedSize": 2048528
+      },
+      "video": null
+    },
+    {
+      "second": 8,
+      "monotonicSeconds": 1201.3316232,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.154106,
+        "TaskDuration": 0.387493,
+        "JSHeapUsedSize": 2057340
+      },
+      "video": null
+    },
+    {
+      "second": 8.25,
+      "monotonicSeconds": 1201.583262765,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.155758,
+        "TaskDuration": 0.390333,
+        "JSHeapUsedSize": 2063812
+      },
+      "video": null
+    },
+    {
+      "second": 8.5,
+      "monotonicSeconds": 1201.835496304,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.157782,
+        "TaskDuration": 0.393217,
+        "JSHeapUsedSize": 2070308
+      },
+      "video": null
+    },
+    {
+      "second": 8.75,
+      "monotonicSeconds": 1202.088975737,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.159609,
+        "TaskDuration": 0.396151,
+        "JSHeapUsedSize": 2076768
+      },
+      "video": null
+    },
+    {
+      "second": 9,
+      "monotonicSeconds": 1202.342076375,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.161424,
+        "TaskDuration": 0.398374,
+        "JSHeapUsedSize": 2083240
+      },
+      "video": null
+    },
+    {
+      "second": 9.25,
+      "monotonicSeconds": 1202.595828824,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.163261,
+        "TaskDuration": 0.400728,
+        "JSHeapUsedSize": 2089712
+      },
+      "video": null
+    },
+    {
+      "second": 9.5,
+      "monotonicSeconds": 1202.848984105,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.165091,
+        "TaskDuration": 0.403823,
+        "JSHeapUsedSize": 2096496
+      },
+      "video": null
+    },
+    {
+      "second": 9.75,
+      "monotonicSeconds": 1203.101113369,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.166894,
+        "TaskDuration": 0.406066,
+        "JSHeapUsedSize": 2102968
+      },
+      "video": null
+    },
+    {
+      "second": 10,
+      "monotonicSeconds": 1203.353935093,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.168895,
+        "TaskDuration": 0.409083,
+        "JSHeapUsedSize": 2117336
+      },
+      "video": null
+    },
+    {
+      "second": 10.25,
+      "monotonicSeconds": 1203.606829084,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.170644,
+        "TaskDuration": 0.411951,
+        "JSHeapUsedSize": 2121520
+      },
+      "video": null
+    },
+    {
+      "second": 10.5,
+      "monotonicSeconds": 1203.859277593,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.172318,
+        "TaskDuration": 0.414819,
+        "JSHeapUsedSize": 2125728
+      },
+      "video": null
+    },
+    {
+      "second": 10.75,
+      "monotonicSeconds": 1204.112896052,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.174215,
+        "TaskDuration": 0.417693,
+        "JSHeapUsedSize": 2129912
+      },
+      "video": null
+    },
+    {
+      "second": 11,
+      "monotonicSeconds": 1204.366031693,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.175857,
+        "TaskDuration": 0.419947,
+        "JSHeapUsedSize": 2134084
+      },
+      "video": null
+    },
+    {
+      "second": 11.25,
+      "monotonicSeconds": 1204.618315346,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.177664,
+        "TaskDuration": 0.423234,
+        "JSHeapUsedSize": 2138404
+      },
+      "video": null
+    },
+    {
+      "second": 11.5,
+      "monotonicSeconds": 1204.870354306,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.179382,
+        "TaskDuration": 0.425959,
+        "JSHeapUsedSize": 2142588
+      },
+      "video": null
+    },
+    {
+      "second": 11.75,
+      "monotonicSeconds": 1205.122163164,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.181043,
+        "TaskDuration": 0.428387,
+        "JSHeapUsedSize": 2146760
+      },
+      "video": null
+    },
+    {
+      "second": 12,
+      "monotonicSeconds": 1205.37506021,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.182821,
+        "TaskDuration": 0.43121,
+        "JSHeapUsedSize": 2150944
+      },
+      "video": null
+    },
+    {
+      "second": 12.25,
+      "monotonicSeconds": 1205.627152248,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.184587,
+        "TaskDuration": 0.433731,
+        "JSHeapUsedSize": 2155116
+      },
+      "video": null
+    },
+    {
+      "second": 12.5,
+      "monotonicSeconds": 1205.879226991,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.186418,
+        "TaskDuration": 0.436369,
+        "JSHeapUsedSize": 2159324
+      },
+      "video": null
+    },
+    {
+      "second": 12.75,
+      "monotonicSeconds": 1206.131222236,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.188281,
+        "TaskDuration": 0.439573,
+        "JSHeapUsedSize": 2163508
+      },
+      "video": null
+    },
+    {
+      "second": 13,
+      "monotonicSeconds": 1206.385075454,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.190062,
+        "TaskDuration": 0.442495,
+        "JSHeapUsedSize": 2167692
+      },
+      "video": null
+    },
+    {
+      "second": 13.25,
+      "monotonicSeconds": 1206.637134454,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.191889,
+        "TaskDuration": 0.445347,
+        "JSHeapUsedSize": 2172012
+      },
+      "video": null
+    },
+    {
+      "second": 13.5,
+      "monotonicSeconds": 1206.889499728,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.193689,
+        "TaskDuration": 0.448349,
+        "JSHeapUsedSize": 2176196
+      },
+      "video": null
+    },
+    {
+      "second": 13.75,
+      "monotonicSeconds": 1207.141463953,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.195384,
+        "TaskDuration": 0.450671,
+        "JSHeapUsedSize": 2180428
+      },
+      "video": null
+    },
+    {
+      "second": 14,
+      "monotonicSeconds": 1207.393302188,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.19732,
+        "TaskDuration": 0.453875,
+        "JSHeapUsedSize": 2184612
+      },
+      "video": null
+    },
+    {
+      "second": 14.25,
+      "monotonicSeconds": 1207.645496509,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.199194,
+        "TaskDuration": 0.457212,
+        "JSHeapUsedSize": 2188808
+      },
+      "video": null
+    },
+    {
+      "second": 14.5,
+      "monotonicSeconds": 1207.897290905,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.20108,
+        "TaskDuration": 0.4601,
+        "JSHeapUsedSize": 2192992
+      },
+      "video": null
+    },
+    {
+      "second": 14.75,
+      "monotonicSeconds": 1208.14942099,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.202671,
+        "TaskDuration": 0.46281,
+        "JSHeapUsedSize": 2197176
+      },
+      "video": null
+    },
+    {
+      "second": 15,
+      "monotonicSeconds": 1208.402833863,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.204349,
+        "TaskDuration": 0.465239,
+        "JSHeapUsedSize": 2201360
+      },
+      "video": null
+    },
+    {
+      "second": 15.25,
+      "monotonicSeconds": 1208.655709027,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.205837,
+        "TaskDuration": 0.467686,
+        "JSHeapUsedSize": 2205544
+      },
+      "video": null
+    },
+    {
+      "second": 15.5,
+      "monotonicSeconds": 1208.912989394,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.207656,
+        "TaskDuration": 0.471274,
+        "JSHeapUsedSize": 2209864
+      },
+      "video": null
+    },
+    {
+      "second": 15.75,
+      "monotonicSeconds": 1209.166076272,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.209639,
+        "TaskDuration": 0.473995,
+        "JSHeapUsedSize": 2214048
+      },
+      "video": null
+    },
+    {
+      "second": 16,
+      "monotonicSeconds": 1209.418269862,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.216378,
+        "TaskDuration": 0.481391,
+        "JSHeapUsedSize": 2218220
+      },
+      "video": null
+    },
+    {
+      "second": 16.25,
+      "monotonicSeconds": 1209.670571142,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.218387,
+        "TaskDuration": 0.484046,
+        "JSHeapUsedSize": 2222416
+      },
+      "video": null
+    },
+    {
+      "second": 16.5,
+      "monotonicSeconds": 1209.92241431,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.220384,
+        "TaskDuration": 0.486856,
+        "JSHeapUsedSize": 2226600
+      },
+      "video": null
+    },
+    {
+      "second": 16.75,
+      "monotonicSeconds": 1210.176999968,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.222417,
+        "TaskDuration": 0.490245,
+        "JSHeapUsedSize": 2230784
+      },
+      "video": null
+    },
+    {
+      "second": 17,
+      "monotonicSeconds": 1210.429965526,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.224343,
+        "TaskDuration": 0.493505,
+        "JSHeapUsedSize": 2234968
+      },
+      "video": null
+    },
+    {
+      "second": 17.25,
+      "monotonicSeconds": 1210.682714893,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.226439,
+        "TaskDuration": 0.496364,
+        "JSHeapUsedSize": 2239152
+      },
+      "video": null
+    },
+    {
+      "second": 17.5,
+      "monotonicSeconds": 1210.935815422,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.228105,
+        "TaskDuration": 0.499406,
+        "JSHeapUsedSize": 2243336
+      },
+      "video": null
+    },
+    {
+      "second": 17.75,
+      "monotonicSeconds": 1211.188151834,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.22986,
+        "TaskDuration": 0.502225,
+        "JSHeapUsedSize": 2247656
+      },
+      "video": null
+    },
+    {
+      "second": 18,
+      "monotonicSeconds": 1211.44087454,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.231568,
+        "TaskDuration": 0.505043,
+        "JSHeapUsedSize": 2251840
+      },
+      "video": null
+    },
+    {
+      "second": 18.25,
+      "monotonicSeconds": 1211.693327296,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.233253,
+        "TaskDuration": 0.507701,
+        "JSHeapUsedSize": 2256048
+      },
+      "video": null
+    },
+    {
+      "second": 18.5,
+      "monotonicSeconds": 1211.945473044,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.235222,
+        "TaskDuration": 0.510234,
+        "JSHeapUsedSize": 2260232
+      },
+      "video": null
+    },
+    {
+      "second": 18.75,
+      "monotonicSeconds": 1212.197628807,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.237035,
+        "TaskDuration": 0.51346,
+        "JSHeapUsedSize": 2264416
+      },
+      "video": null
+    },
+    {
+      "second": 19,
+      "monotonicSeconds": 1212.450718941,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.238907,
+        "TaskDuration": 0.516157,
+        "JSHeapUsedSize": 2268588
+      },
+      "video": null
+    },
+    {
+      "second": 19.25,
+      "monotonicSeconds": 1212.702786623,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.24105,
+        "TaskDuration": 0.519118,
+        "JSHeapUsedSize": 2273264
+      },
+      "video": null
+    },
+    {
+      "second": 19.5,
+      "monotonicSeconds": 1212.955691962,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.243042,
+        "TaskDuration": 0.52227,
+        "JSHeapUsedSize": 2277448
+      },
+      "video": null
+    },
+    {
+      "second": 19.75,
+      "monotonicSeconds": 1213.209659801,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.245006,
+        "TaskDuration": 0.525199,
+        "JSHeapUsedSize": 2281768
+      },
+      "video": null
+    },
+    {
+      "second": 20,
+      "monotonicSeconds": 1213.462818917,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.246654,
+        "TaskDuration": 0.527507,
+        "JSHeapUsedSize": 2285976
+      },
+      "video": null
+    },
+    {
+      "second": 20.25,
+      "monotonicSeconds": 1213.715458119,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.248438,
+        "TaskDuration": 0.530011,
+        "JSHeapUsedSize": 2290160
+      },
+      "video": null
+    },
+    {
+      "second": 20.5,
+      "monotonicSeconds": 1213.968617365,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.250003,
+        "TaskDuration": 0.532192,
+        "JSHeapUsedSize": 2294344
+      },
+      "video": null
+    },
+    {
+      "second": 20.75,
+      "monotonicSeconds": 1214.221848869,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.251762,
+        "TaskDuration": 0.534598,
+        "JSHeapUsedSize": 2298528
+      },
+      "video": null
+    },
+    {
+      "second": 21,
+      "monotonicSeconds": 1214.476892608,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.25346,
+        "TaskDuration": 0.536815,
+        "JSHeapUsedSize": 2302712
+      },
+      "video": null
+    },
+    {
+      "second": 21.25,
+      "monotonicSeconds": 1214.730869621,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.255216,
+        "TaskDuration": 0.539007,
+        "JSHeapUsedSize": 2307032
+      },
+      "video": null
+    },
+    {
+      "second": 21.5,
+      "monotonicSeconds": 1214.982513694,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.256982,
+        "TaskDuration": 0.541813,
+        "JSHeapUsedSize": 2311216
+      },
+      "video": null
+    },
+    {
+      "second": 21.75,
+      "monotonicSeconds": 1215.234783647,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.258578,
+        "TaskDuration": 0.544218,
+        "JSHeapUsedSize": 2315400
+      },
+      "video": null
+    },
+    {
+      "second": 22,
+      "monotonicSeconds": 1215.487957165,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.26034,
+        "TaskDuration": 0.54637,
+        "JSHeapUsedSize": 2319608
+      },
+      "video": null
+    },
+    {
+      "second": 22.25,
+      "monotonicSeconds": 1215.740878206,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.261973,
+        "TaskDuration": 0.548794,
+        "JSHeapUsedSize": 2323792
+      },
+      "video": null
+    },
+    {
+      "second": 22.5,
+      "monotonicSeconds": 1215.993771657,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.263828,
+        "TaskDuration": 0.551627,
+        "JSHeapUsedSize": 2327976
+      },
+      "video": null
+    },
+    {
+      "second": 22.75,
+      "monotonicSeconds": 1216.245333983,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.265487,
+        "TaskDuration": 0.55452,
+        "JSHeapUsedSize": 2332160
+      },
+      "video": null
+    },
+    {
+      "second": 23,
+      "monotonicSeconds": 1216.497502105,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.267219,
+        "TaskDuration": 0.557247,
+        "JSHeapUsedSize": 2336468
+      },
+      "video": null
+    },
+    {
+      "second": 23.25,
+      "monotonicSeconds": 1216.750249278,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.269035,
+        "TaskDuration": 0.559696,
+        "JSHeapUsedSize": 2340652
+      },
+      "video": null
+    },
+    {
+      "second": 23.5,
+      "monotonicSeconds": 1217.002455927,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.270575,
+        "TaskDuration": 0.562329,
+        "JSHeapUsedSize": 2344844
+      },
+      "video": null
+    },
+    {
+      "second": 23.75,
+      "monotonicSeconds": 1217.25519614,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.272332,
+        "TaskDuration": 0.564931,
+        "JSHeapUsedSize": 2349052
+      },
+      "video": null
+    },
+    {
+      "second": 24,
+      "monotonicSeconds": 1217.507829684,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.273857,
+        "TaskDuration": 0.567024,
+        "JSHeapUsedSize": 2353236
+      },
+      "video": null
+    },
+    {
+      "second": 24.25,
+      "monotonicSeconds": 1217.760577698,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.275517,
+        "TaskDuration": 0.56924,
+        "JSHeapUsedSize": 2357420
+      },
+      "video": null
+    },
+    {
+      "second": 24.5,
+      "monotonicSeconds": 1218.013696033,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.277076,
+        "TaskDuration": 0.571888,
+        "JSHeapUsedSize": 2361604
+      },
+      "video": null
+    },
+    {
+      "second": 24.75,
+      "monotonicSeconds": 1218.265486378,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.278878,
+        "TaskDuration": 0.574181,
+        "JSHeapUsedSize": 2365788
+      },
+      "video": null
+    },
+    {
+      "second": 25,
+      "monotonicSeconds": 1218.517446335,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.280816,
+        "TaskDuration": 0.576773,
+        "JSHeapUsedSize": 2370108
+      },
+      "video": null
+    },
+    {
+      "second": 25.25,
+      "monotonicSeconds": 1218.770858728,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.282489,
+        "TaskDuration": 0.579663,
+        "JSHeapUsedSize": 2374328
+      },
+      "video": null
+    },
+    {
+      "second": 25.5,
+      "monotonicSeconds": 1219.023841472,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.28409,
+        "TaskDuration": 0.581879,
+        "JSHeapUsedSize": 2378512
+      },
+      "video": null
+    },
+    {
+      "second": 25.75,
+      "monotonicSeconds": 1219.27547296,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.286016,
+        "TaskDuration": 0.58623,
+        "JSHeapUsedSize": 2382720
+      },
+      "video": null
+    },
+    {
+      "second": 26,
+      "monotonicSeconds": 1219.527405031,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.287674,
+        "TaskDuration": 0.589061,
+        "JSHeapUsedSize": 2386892
+      },
+      "video": null
+    },
+    {
+      "second": 26.25,
+      "monotonicSeconds": 1219.779349039,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.289365,
+        "TaskDuration": 0.591914,
+        "JSHeapUsedSize": 2391076
+      },
+      "video": null
+    },
+    {
+      "second": 26.5,
+      "monotonicSeconds": 1220.032040279,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.291079,
+        "TaskDuration": 0.59472,
+        "JSHeapUsedSize": 2395260
+      },
+      "video": null
+    },
+    {
+      "second": 26.75,
+      "monotonicSeconds": 1220.28476933,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.293032,
+        "TaskDuration": 0.597418,
+        "JSHeapUsedSize": 2399432
+      },
+      "video": null
+    },
+    {
+      "second": 27,
+      "monotonicSeconds": 1220.536575488,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.294557,
+        "TaskDuration": 0.601168,
+        "JSHeapUsedSize": 1757472
+      },
+      "video": null
+    },
+    {
+      "second": 27.25,
+      "monotonicSeconds": 1220.788322529,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.296388,
+        "TaskDuration": 0.60394,
+        "JSHeapUsedSize": 1761672
+      },
+      "video": null
+    },
+    {
+      "second": 27.5,
+      "monotonicSeconds": 1221.0416937,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.298176,
+        "TaskDuration": 0.606445,
+        "JSHeapUsedSize": 1765992
+      },
+      "video": null
+    },
+    {
+      "second": 27.75,
+      "monotonicSeconds": 1221.293304203,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.29977,
+        "TaskDuration": 0.60848,
+        "JSHeapUsedSize": 1770200
+      },
+      "video": null
+    },
+    {
+      "second": 28,
+      "monotonicSeconds": 1221.54560752,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.301434,
+        "TaskDuration": 0.610551,
+        "JSHeapUsedSize": 1774372
+      },
+      "video": null
+    },
+    {
+      "second": 28.25,
+      "monotonicSeconds": 1221.797474083,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.302989,
+        "TaskDuration": 0.613037,
+        "JSHeapUsedSize": 1778544
+      },
+      "video": null
+    },
+    {
+      "second": 28.5,
+      "monotonicSeconds": 1222.050932254,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.304983,
+        "TaskDuration": 0.615866,
+        "JSHeapUsedSize": 1782728
+      },
+      "video": null
+    },
+    {
+      "second": 28.75,
+      "monotonicSeconds": 1222.305384954,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.306449,
+        "TaskDuration": 0.618028,
+        "JSHeapUsedSize": 1786912
+      },
+      "video": null
+    },
+    {
+      "second": 29,
+      "monotonicSeconds": 1222.557858931,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.308185,
+        "TaskDuration": 0.620915,
+        "JSHeapUsedSize": 1791232
+      },
+      "video": null
+    },
+    {
+      "second": 29.25,
+      "monotonicSeconds": 1222.809602286,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.309922,
+        "TaskDuration": 0.623778,
+        "JSHeapUsedSize": 1795404
+      },
+      "video": null
+    },
+    {
+      "second": 29.5,
+      "monotonicSeconds": 1223.061171191,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.311485,
+        "TaskDuration": 0.625978,
+        "JSHeapUsedSize": 1799612
+      },
+      "video": null
+    },
+    {
+      "second": 29.75,
+      "monotonicSeconds": 1223.316051237,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 221,
+        "ScriptDuration": 0.313264,
+        "TaskDuration": 0.628203,
+        "JSHeapUsedSize": 1803796
+      },
+      "video": null
+    },
+    {
+      "second": 30,
+      "monotonicSeconds": 1223.568723269,
+      "pageClosed": false,
+      "metrics": {
+        "Nodes": 64,
+        "ScriptDuration": 0.314851,
+        "TaskDuration": 0.636512,
+        "JSHeapUsedSize": 1571312
+      },
+      "video": null
+    }
+  ],
+  "conclusion": "video-telemetry-unavailable",
+  "pageState": {
+    "isolated": true,
+    "title": "Emscripten-Generated Code",
+    "started": true
+  },
+  "abortedErrors": [],
+  "emulation": {
+    "error": "Insufficient video telemetry samples"
+  },
+  "mainThread": {
+    "elapsedSeconds": 30.339,
+    "taskDurationSeconds": 0.558,
+    "taskRatio": 0.018
+  },
+  "finished": "2026-12-14T16:33:45.099Z"
+}
