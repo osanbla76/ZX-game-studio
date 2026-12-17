@@ -13,10 +13,13 @@ PRESENTATION = r'''#include "../uijoystick.c"
 #include <emscripten.h>
 #include "z80/z80.h"
 
+static uint32_t zx_plot8_calls, zx_pixel_writes, zx_frame_end_calls;
+
 EM_JS(void, fuse_browser_present,
       ( const unsigned char *pixels, int width, int height,
         uint32_t frames, uint32_t pc, double total_tstates,
-        int is_48k ), {
+        int is_48k, uint32_t plot8_calls, uint32_t pixel_writes,
+        uint32_t frame_end_calls ), {
   const canvas = document.getElementById("canvas");
   if( !canvas ) throw new Error("Fuse canvas element is missing");
   if( canvas.width !== width || canvas.height !== height ) {
@@ -55,12 +58,24 @@ EM_JS(void, fuse_browser_present,
       fnv1a: romHash.toString(16).padStart(8, "0")
     };
   }
-  Module.fuseScreenStats = {
-    width, height, frames, pc, totalTstates, is48k: !!is_48k,
+  Module.fuse48ScreenStats = {
+    width, height, frames, pc, totalTstates: total_tstates, is48k: !!is_48k,
+    plot8Calls: plot8_calls, pixelWrites: pixel_writes,
+    frameEndCalls: frame_end_calls,
     pixelHash: pixelHash.toString(16).padStart(8, "0"),
     romBytes: Module.fuse48RomInfo.bytes,
     romFnv1a: Module.fuse48RomInfo.fnv1a
   };
+});
+
+EM_JS(void, fuse_browser_canvas_init, ( int width, int height ), {
+  const canvas = document.getElementById("canvas");
+  if( !canvas ) throw new Error("Generated Fuse HTML is missing #canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.style.imageRendering = "pixelated";
+  if( !canvas.getContext("2d", { alpha: false }) )
+    throw new Error("Could not initialize the Fuse 2D canvas");
 });
 #endif
 '''
@@ -164,11 +179,40 @@ uidisplay_frame_end( void )
                         (double)spectrum_get_frame_count() *
                           machine_current->timings.tstates_per_frame +
                           tstates,
-                        !strcmp( machine_current->id, "48" ) );
+                        !strcmp( machine_current->id, "48" ),
+                        zx_plot8_calls, zx_pixel_writes, ++zx_frame_end_calls );
 #endif
 #ifdef ENABLE_AUTOMATION
 ''',
         "null UI frame-end function",
+    )
+    source = replace_once(
+        source,
+        'framebuffer[y * framebuffer_width + x] = colour;',
+        '''{
+    framebuffer[y * framebuffer_width + x] = colour;
+#ifdef __EMSCRIPTEN__
+    zx_pixel_writes++;
+#endif
+  }''',
+        "null UI framebuffer pixel writer",
+    )
+    source = replace_once(
+        source,
+        '''uidisplay_plot8( int x, int y, libspectrum_byte data,
+                 libspectrum_byte ink, libspectrum_byte paper )
+{
+  int i, j, scale = machine_current->timex ? 2 : 1;
+  if( !framebuffer ) return;''',
+        '''uidisplay_plot8( int x, int y, libspectrum_byte data,
+                 libspectrum_byte ink, libspectrum_byte paper )
+{
+  int i, j, scale = machine_current->timex ? 2 : 1;
+  if( !framebuffer ) return;
+#ifdef __EMSCRIPTEN__
+  zx_plot8_calls++;
+#endif''',
+        "null UI plot8 instrumentation",
     )
     source = replace_once(
         source,
@@ -186,6 +230,8 @@ uidisplay_init( int width, int height )
   framebuffer = libspectrum_new( libspectrum_byte, (size_t)width * height );
   if( !framebuffer ) return 1;
   memset( framebuffer, 0, (size_t)width * height );
+  zx_plot8_calls = zx_pixel_writes = zx_frame_end_calls = 0;
+  fuse_browser_canvas_init( width, height );
 #elif defined(ENABLE_AUTOMATION)
 ''',
         "null UI framebuffer initialization",
@@ -193,7 +239,31 @@ uidisplay_init( int width, int height )
     path.write_text(source)
 
 
+def ensure_canvas(html_path: Path) -> None:
+    html = html_path.read_text()
+    body = re.search(r"<body\b[^>]*>", html, re.IGNORECASE)
+    if not body:
+        raise SystemExit(f"Generated Fuse HTML has no body: {html_path}")
+    canvases = [
+        match for match in re.finditer(r"<canvas\b[^>]*>", html, re.IGNORECASE)
+        if re.search(r"\bid\s*=\s*(?:['\"]canvas['\"]|canvas(?=[\s>]))",
+                     match.group(), re.IGNORECASE)
+    ]
+    first_script = re.search(r"<script\b", html[body.end():], re.IGNORECASE)
+    if not first_script or len(canvases) > 1:
+        raise SystemExit(f"Generated Fuse HTML has invalid canvas or scripts: {html_path}")
+    if canvases:
+        if canvases[0].start() > body.end() + first_script.start():
+            raise SystemExit(f"Generated #canvas appears after the first script: {html_path}")
+        return
+    markup = '<canvas id="canvas" class="emscripten" tabindex="-1"></canvas>'
+    html_path.write_text(html[:body.end()] + markup + html[body.end():])
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--ensure-canvas":
+        ensure_canvas(Path(sys.argv[2]).resolve())
+        return
     if len(sys.argv) != 2:
         raise SystemExit(f"Usage: {sys.argv[0]} FUSE_SOURCE_DIRECTORY")
     root = Path(sys.argv[1]).resolve()

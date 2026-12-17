@@ -17,8 +17,11 @@ jobs:
   build-fuse:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      NODE_PATH: ${{ runner.temp }}/fuse-playwright/node_modules
+      FUSE_PLAYWRIGHT_MODULE: playwright
     steps:
-      - name: Fetch SHA-256 development branch
+      - name: Fetch selected revision
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
@@ -26,27 +29,42 @@ jobs:
           set -euo pipefail
           git init --object-format=sha256 .
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
-          git fetch --depth=1 origin refs/heads/feature/fuse-integration
+          git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           git remote set-url origin "https://github.com/${REPOSITORY}.git"
 
-      - name: Preflight scripts and apply instrumentation
+      - name: Validate scripts
         run: |
           set -euo pipefail
           for f in patch_fuse_emscripten.py instrumentar_video_fuse.py build_fuse_wasm.sh; do
             test -s "tools/fuse-smoke/$f"
           done
-          python3 -m py_compile tools/fuse-smoke/patch_fuse_emscripten.py tools/fuse-smoke/instrumentar_video_fuse.py
-          bash -n tools/fuse-smoke/build_fuse_wasm.sh
-          python3 tools/fuse-smoke/instrumentar_video_fuse.py tools/fuse-smoke/patch_fuse_emscripten.py
-          python3 -m py_compile tools/fuse-smoke/patch_fuse_emscripten.py
           python3 - <<'PY'
           from pathlib import Path
-          s=Path('tools/fuse-smoke/patch_fuse_emscripten.py').read_text()
-          for token in ('zx_plot8_calls', 'zx_pixel_writes', 'zx_frame_end_calls', 'plot8Calls:', 'pixelWrites:', 'frameEndCalls:'):
-              assert token in s, f'Missing instrumentation: {token}'
-          print('Instrumentation present in patched source generator')
+          for name in ('patch_fuse_emscripten.py', 'instrumentar_video_fuse.py', 'serve.py'):
+              path = Path('tools/fuse-smoke') / name
+              compile(path.read_bytes(), str(path), 'exec')
           PY
+          bash -n tools/fuse-smoke/build_fuse_wasm.sh
+          node --check tools/fuse-smoke/smoke.cjs
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/fuse-wasm-mainloop-experimental.yml", aliases: true)'
+
+      - name: Install Playwright and Chromium
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/fuse-playwright" --no-audit --no-fund --save-exact playwright@1.58.2
+          "$RUNNER_TEMP/fuse-playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Verify browser dependencies
+        run: |
+          node - <<'JS'
+          const fs = require('fs');
+          const { chromium } = require('playwright');
+          const executable = chromium.executablePath();
+          try { fs.accessSync(executable, fs.constants.X_OK); }
+          catch (error) { throw new Error(`Installed Chromium is not executable at ${executable}: ${error.message}`); }
+          JS
 
       - name: Prepare private ROM
         env:
@@ -70,30 +88,47 @@ jobs:
           sudo apt-get install -y autoconf automake libtool pkg-config
 
       - name: Build instrumented Fuse
+        env:
+          FUSE_BUILD_ROOT: ${{ runner.temp }}/fuse-48k-build
+          ZX48_ROM_PATH: ${{ github.workspace }}/roms/48.rom
         run: |
           set -euo pipefail
           bash tools/fuse-smoke/build_fuse_wasm.sh
-          for f in fuse.html fuse.js fuse.wasm fuse.data; do test -s "/tmp/fuse/$f"; done
+          for f in fuse.html fuse.js fuse.wasm fuse.data fuse-build-manifest.json; do
+            test -s "$FUSE_BUILD_ROOT/fuse/$f"
+          done
 
-      - name: Verify instrumented generated JavaScript
+      - name: Test newly built Fuse
+        env:
+          FUSE_SMOKE_ROOT: ${{ runner.temp }}/fuse-48k-build/fuse
+          FUSE_BUILD_MANIFEST: ${{ runner.temp }}/fuse-48k-build/fuse/fuse-build-manifest.json
+          FUSE_SMOKE_PORT: '18765'
+          FUSE_SMOKE_URL: http://127.0.0.1:18765
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          js=Path('/tmp/fuse/fuse.js').read_text(errors='replace')
-          for token in ('plot8Calls', 'pixelWrites', 'frameEndCalls'):
-              if token not in js: raise SystemExit(f'Missing generated telemetry: {token}')
-          print('Generated JS contains all three telemetry fields')
-          PY
+          python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
+          SERVER_PID=$!
+          ready=false
+          for attempt in {1..20}; do
+            if ! ps -p "$SERVER_PID" > /dev/null; then
+              echo 'Fuse smoke server exited unexpectedly' >&2
+              exit 1
+            fi
+            if curl --fail --silent "$FUSE_SMOKE_URL/fuse.html" -o /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true || { echo 'Fuse smoke server did not become ready' >&2; exit 1; }
+          timeout 105s node tools/fuse-smoke/smoke.cjs
 
-      - name: Stage build output
-        run: |
-          mkdir -p fuse-build-output
-          cp /tmp/fuse/fuse.html /tmp/fuse/fuse.js /tmp/fuse/fuse.wasm /tmp/fuse/fuse.data fuse-build-output/
-
-      - name: Upload build artifact
+      - name: Upload diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fuse-48k-instrumented-build
-          path: fuse-build-output/
-          if-no-files-found: error
+          name: fuse-48k-diagnostics
+          path: |
+            fuse-smoke-results/
+            fuse-smoke-server.log
+          if-no-files-found: warn
