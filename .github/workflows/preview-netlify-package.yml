@@ -1,0 +1,55 @@
+name: Package Netlify preview
+
+on:
+  push:
+    branches: [copilot/fuse-48k-consolidated]
+    paths:
+      - '.github/workflows/preview-netlify-package.yml'
+      - 'tools/preview-netlify/**'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch development revision
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          git remote set-url origin "https://github.com/${REPOSITORY}.git"
+
+      - name: Download previously verified preview
+        uses: actions/download-artifact@v4
+        with:
+          name: zx-ospectrum-preview-0.1
+          run-id: 50176881802
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/preview-source
+
+      - name: Create ROM-free Netlify package
+        run: |
+          set -euo pipefail
+          bash tools/preview-netlify/package.sh \
+            "$RUNNER_TEMP/preview-source/zx-ospectrum-preview-0.1.zip" \
+            "$RUNNER_TEMP/netlify-site"
+          cd "$RUNNER_TEMP/netlify-site"
+          zip -q -r "$RUNNER_TEMP/zx-ospectrum-preview-0.2-netlify.zip" .
+          sha256sum "$RUNNER_TEMP/zx-ospectrum-preview-0.2-netlify.zip"
+
+      - name: Upload manual deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: zx-ospectrum-preview-0.2-netlify
+          path: ${{ runner.temp }}/zx-ospectrum-preview-0.2-netlify.zip
+          if-no-files-found: error
+          retention-days: 90

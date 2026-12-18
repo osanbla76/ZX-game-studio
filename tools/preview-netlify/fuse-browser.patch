@@ -1,0 +1,33 @@
+--- a/fuse-test/fuse-browser.js
++++ b/fuse-test/fuse-browser.js
+@@ -5,0 +6,5 @@
++  const fileProtocol = location.protocol === 'file:';
++  const fileProtocolMessage = 'Esta copia no puede iniciar Fuse desde file://. Ábrela mediante HTTPS o un servidor local HTTP.';
++  const startupBlockMessage = fileProtocol ? fileProtocolMessage :
++    !globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined'
++      ? 'Fuse necesita SharedArrayBuffer y aislamiento de origen. Comprueba los encabezados HTTPS y la compatibilidad de este navegador.' : '';
+@@ -210 +215,2 @@
+-    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
++    promptText.textContent = startupBlockMessage ||
++      `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
+@@ -431,7 +437,13 @@
+-  const engine = document.createElement('script');
+-  engine.src = './fuse-test/runtime/fuse.js';
+-  engine.onerror = () => {
+-    setStatus(inputStatus, 'No se encontró el build WebAssembly de Fuse.');
+-    setStatus(promptText, 'Fuse aún no está instalado en esta copia.');
+-  };
+-  document.body.appendChild(engine);
++  if (startupBlockMessage) {
++    setStatus(inputStatus, startupBlockMessage);
++    setStatus(promptText, startupBlockMessage);
++    romInput.disabled = true;
++  } else {
++    const engine = document.createElement('script');
++    engine.src = './fuse-test/runtime/fuse.js';
++    engine.onerror = () => {
++      setStatus(inputStatus, 'No se encontró el build WebAssembly de Fuse.');
++      setStatus(promptText, 'Fuse aún no está instalado en esta copia.');
++    };
++    document.body.appendChild(engine);
++  }

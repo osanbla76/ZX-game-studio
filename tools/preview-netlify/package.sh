@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 2 ]]; then
+  echo "Usage: bash package.sh PREVIEW_01_ZIP NEW_OUTPUT_DIRECTORY" >&2
+  exit 2
+fi
+
+source_zip=$(realpath "$1")
+output=$2
+overlay=$(cd "$(dirname "$0")" && pwd)
+
+python3 - "$source_zip" <<'PY'
+import hashlib
+import sys
+import zipfile
+
+path = sys.argv[1]
+expected_sha = '78fac9afc724b6f72d6e5c49826395d838601b3135fe13414b6e14300167806e'
+if hashlib.sha256(open(path, 'rb').read()).hexdigest() != expected_sha:
+    raise SystemExit('Preview 0.1 archive hash does not match the verified artifact')
+expected = {
+    'FUSE-COPYING.txt', 'LIBSPECTRUM-COPYING.txt', 'README.txt',
+    'fuse-test/fuse-browser.js', 'fuse-test/runtime/fuse-build-manifest.json',
+    'fuse-test/runtime/fuse.data', 'fuse-test/runtime/fuse.js',
+    'fuse-test/runtime/fuse.wasm', 'icon-192.png', 'icon-512.png',
+    'index.html', 'logo.jpg', 'manifest.webmanifest', 'sw.js',
+}
+with zipfile.ZipFile(path) as archive:
+    names = archive.namelist()
+    if len(names) != len(expected) or set(names) != expected:
+        raise SystemExit('Unexpected files in the Preview 0.1 archive')
+PY
+
+mkdir "$output"
+unzip -q "$source_zip" -d "$output"
+patch --batch --forward -d "$output" -p1 < "$overlay/fuse-browser.patch"
+cp "$overlay/_headers" "$overlay/sw.js" "$overlay/README.txt" "$output/"
+
+python3 - "$output" <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+runtime = root / 'fuse-test/runtime'
+manifest = json.loads((runtime / 'fuse-build-manifest.json').read_text())
+if manifest.get('romEmbedded') is not False:
+    raise SystemExit('Runtime is not declared ROM-free')
+for name, expected in manifest['assets'].items():
+    actual = hashlib.sha256((runtime / name).read_bytes()).hexdigest()
+    if actual != expected:
+        raise SystemExit(f'Runtime hash mismatch: {name}')
+if any(path.suffix.lower() in {'.rom', '.tap', '.tzx', '.dsk', '.sna', '.z80'}
+       for path in root.rglob('*') if path.is_file()):
+    raise SystemExit('Unexpected ROM or media file in preview package')
+PY
+node --check "$output/fuse-test/fuse-browser.js"
+node --check "$output/sw.js"
