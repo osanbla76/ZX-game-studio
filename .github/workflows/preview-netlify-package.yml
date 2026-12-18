@@ -1,4 +1,4 @@
-name: Package Netlify preview
+name: Package Netlify preview 0.3
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: zx-ospectrum-preview-0.1
-          run-id: 50176881802
+          run-id: 50338753435
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/preview-source
 
@@ -43,13 +43,13 @@ jobs:
             "$RUNNER_TEMP/preview-source/zx-ospectrum-preview-0.1.zip" \
             "$RUNNER_TEMP/netlify-site"
           cd "$RUNNER_TEMP/netlify-site"
-          zip -q -r "$RUNNER_TEMP/zx-ospectrum-preview-0.2-netlify.zip" .
-          sha256sum "$RUNNER_TEMP/zx-ospectrum-preview-0.2-netlify.zip"
+          zip -q -r "$RUNNER_TEMP/zx-ospectrum-preview-0.3-netlify.zip" .
+          sha256sum "$RUNNER_TEMP/zx-ospectrum-preview-0.3-netlify.zip"
 
       - name: Upload manual deployment package
         uses: actions/upload-artifact@v4
         with:
-          name: zx-ospectrum-preview-0.2-netlify
-          path: ${{ runner.temp }}/zx-ospectrum-preview-0.2-netlify.zip
+          name: zx-ospectrum-preview-0.3-netlify
+          path: ${{ runner.temp }}/zx-ospectrum-preview-0.3-netlify.zip
           if-no-files-found: error
           retention-days: 90

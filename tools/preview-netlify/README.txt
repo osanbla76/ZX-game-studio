@@ -1,9 +1,9 @@
-ZX OSpectrum Preview 0.2 - manual Netlify deployment
+ZX OSpectrum Preview 0.3 - manual Netlify deployment
 
-This package uses the unchanged 48K/128K WebAssembly runtime tested in
-GitHub Actions run 50176881802. This package and its Netlify deployment
-have not yet passed that run's full functional tests. No ROMs or games
-are included.
+This package uses the 48K/128K WebAssembly runtime tested in GitHub Actions
+run 50338753435. It adds numeric controls and 48K/128K switching without
+reloading. Spectrum +2A/+3 and disk loading are not included. No ROMs or
+games are included.
 
 Deploy:
 1. Extract the complete ZIP to a folder. The folder must contain index.html,
@@ -23,6 +23,13 @@ TAP/TZX tape and SNA/Z80 snapshots can be selected locally. Fast tape
 loading is the default; authentic loading is selectable. A service worker
 caches the application and runtime after a successful online visit.
 Do not open index.html directly via file://.
+
+When an emulator is running, model changes can offer to save an SZX snapshot
+before switching. If a target ROM is not loaded, the browser keeps the current
+screen and prompts for that ROM. ESC is implemented as BREAK (CAPS SHIFT +
+SPACE), because the original Spectrum has no dedicated ESC key. Numeric
+buttons, ENTER and SPACE send Fuse keyboard-matrix press/release events.
+Virtual controls remain available in fullscreen.
 
 This build requires WebAssembly shared memory, SharedArrayBuffer and
 cross-origin isolation. If the browser lacks these features or the hosting

@@ -16,7 +16,7 @@ import sys
 import zipfile
 
 path = sys.argv[1]
-expected_sha = '78fac9afc724b6f72d6e5c49826395d838601b3135fe13414b6e14300167806e'
+expected_sha = '39bf0592ccfba29122aff02f5d432c36bc3632a21b783007029b4108ede43f56'
 if hashlib.sha256(open(path, 'rb').read()).hexdigest() != expected_sha:
     raise SystemExit('Preview 0.1 archive hash does not match the verified artifact')
 expected = {
@@ -35,7 +35,7 @@ PY
 mkdir "$output"
 unzip -q "$source_zip" -d "$output"
 patch --batch --forward -d "$output" -p1 < "$overlay/fuse-browser.patch"
-cp "$overlay/_headers" "$overlay/sw.js" "$overlay/README.txt" "$output/"
+cp "$overlay/_headers" "$overlay/sw.js" "$overlay/README.txt" "$overlay/touch-controls.js" "$output/"
 
 python3 - "$output" <<'PY'
 import hashlib
@@ -44,6 +44,12 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
+index = root / 'index.html'
+html = index.read_text()
+anchor = '<script src="./fuse-test/fuse-browser.js"></script>'
+if html.count(anchor) != 1:
+    raise SystemExit('Preview index has an unexpected browser adapter')
+index.write_text(html.replace(anchor, anchor + '<script src="./touch-controls.js"></script>'))
 runtime = root / 'fuse-test/runtime'
 manifest = json.loads((runtime / 'fuse-build-manifest.json').read_text())
 if manifest.get('romEmbedded') is not False:
@@ -57,4 +63,5 @@ if any(path.suffix.lower() in {'.rom', '.tap', '.tzx', '.dsk', '.sna', '.z80'}
     raise SystemExit('Unexpected ROM or media file in preview package')
 PY
 node --check "$output/fuse-test/fuse-browser.js"
+node --check "$output/touch-controls.js"
 node --check "$output/sw.js"

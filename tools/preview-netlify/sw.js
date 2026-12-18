@@ -1,8 +1,8 @@
 const CACHE_PREFIX = 'oscar-zx-';
-const CACHE = 'oscar-zx-v07-preview02';
+const CACHE = 'oscar-zx-v08-preview03';
 const ASSETS = [
   './', './index.html', './fuse-test/fuse-browser.js', './manifest.webmanifest',
-  './logo.jpg', './icon-192.png', './icon-512.png',
+  './logo.jpg', './icon-192.png', './icon-512.png', './touch-controls.js',
   './fuse-test/runtime/fuse.js', './fuse-test/runtime/fuse.wasm',
   './fuse-test/runtime/fuse.data'
 ];

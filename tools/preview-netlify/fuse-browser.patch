@@ -6,11 +6,152 @@
 +  const startupBlockMessage = fileProtocol ? fileProtocolMessage :
 +    !globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined'
 +      ? 'Fuse necesita SharedArrayBuffer y aislamiento de origen. Comprueba los encabezados HTTPS y la compatibilidad de este navegador.' : '';
-@@ -210 +215,2 @@
+@@ -65,0 +71,2 @@
++  let pendingModel = null;
++  const romStore = {};
+@@ -75,0 +83 @@
++    ESC: [0x101, 0x20],
+@@ -129 +137 @@
+-    if (event.code === 'Escape') return [0x101, 0x31];
++    if (event.code === 'Escape') return [0x101, 0x20];
+@@ -181 +189,6 @@
+-    button.setPointerCapture(event.pointerId);
++    try {
++      button.setPointerCapture(event.pointerId);
++    } catch (error) {
++      // Synthetic pointer events and some embedded browsers may not expose
++      // pointer capture; the matrix press/release is still valid.
++    }
+@@ -210 +223,2 @@
 -    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
 +    promptText.textContent = startupBlockMessage ||
 +      `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
-@@ -431,7 +437,13 @@
+@@ -237,0 +252,6 @@
++      if (emulatorStarted && pendingModel === model) {
++        romStore[model] = bytes;
++        romBytes = null;
++        romInput.value = '';
++        switchModel(model);
++      }
+@@ -259,0 +280 @@
++      romStore[activeModel] = romBytes;
+@@ -351,0 +373,64 @@
++  const modelIndex = model => (model === '128' ? 3 : 2);
++  const modelRomSize = model => (model === '128' ? 32768 : 16384);
++
++  function clearScreen() {
++    const context = canvas.getContext('2d');
++    if (context) context.clearRect(0, 0, canvas.width, canvas.height);
++  }
++
++  function showScreenMessage(message) {
++    clearScreen();
++    startButton.classList.add('hidden');
++    promptText.textContent = message;
++    screenPrompt.classList.remove('hidden');
++  }
++
++  function saveSnapshot() {
++    const name = '/zx-switch-snapshot.szx';
++    const bytes = new TextEncoder().encode(`${name}\0`);
++    const pointer = Module._malloc(bytes.length);
++    try {
++      Module.HEAPU8.set(bytes, pointer);
++      if (Module._fuse_browser_save_snapshot(pointer)) throw new Error('Fuse no pudo crear el snapshot.');
++    } finally {
++      Module._free(pointer);
++    }
++    const data = Module.FS.readFile(name);
++    Module.FS.unlink(name);
++    const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
++    const link = document.createElement('a');
++    link.href = url;
++    link.download = `zx-ospectrum-${activeModel}k-estado.szx`;
++    document.body.append(link);
++    link.click();
++    link.remove();
++    setTimeout(() => URL.revokeObjectURL(url), 10000);
++  }
++
++  function switchModel(model) {
++    try {
++      releaseAllKeys();
++      if (Module._fuse_browser_pause(1)) throw new Error('Fuse no pudo pausar.');
++      paused = true;
++      const romPaths = model === '128' ? ['/roms/128-0.rom', '/roms/128-1.rom'] : ['/roms/48.rom'];
++      romPaths.forEach((path, i) => Module.FS.writeFile(path, romStore[model].subarray(i * 16384, (i + 1) * 16384)));
++      Module.zxRomPaths = romPaths;
++      Module.fuse48RomInfo = null;
++      const result = Module._fuse_browser_select_machine(Number(model));
++      if (result) throw new Error(`código ${result}`);
++      activeModel = model;
++      pendingModel = null;
++      modelSelect.selectedIndex = modelIndex(model);
++      updateRomPrompt();
++      screenPrompt.classList.add('hidden');
++      canvas.setAttribute('aria-label', `Pantalla emulada ZX Spectrum ${model}K`);
++      if (Module._fuse_browser_pause(0)) throw new Error('Fuse no pudo reanudar.');
++      paused = false;
++      setStatus(inputStatus, `Spectrum ${model}K iniciado sin recargar la página.`);
++    } catch (error) {
++      pendingModel = null;
++      showScreenMessage(`No se pudo cambiar a ${model}K: ${error.message}. Recarga la página para recuperar el emulador.`);
++      setStatus(inputStatus, `Error al cambiar de modelo: ${error.message}`);
++    }
++  }
++
+@@ -354,5 +439,45 @@
+-    if (emulatorStarted || ![2, 3].includes(event.target.selectedIndex)) {
+-      event.target.selectedIndex = activeModel === '128' ? 3 : 2;
+-      setStatus(inputStatus, emulatorStarted
+-        ? 'Para cambiar de modelo, vuelve a cargar la página.'
+-        : 'Esta compilación admite Spectrum 48K y 128K.');
++    const index = event.target.selectedIndex;
++    const target = index === 3 ? '128' : '48';
++    if (![2, 3].includes(index)) {
++      event.target.selectedIndex = modelIndex(pendingModel || activeModel);
++      setStatus(inputStatus, 'ZX Spectrum +2A y +3 aún no están disponibles en esta versión (solo 48K y 128K están verificados). No se ha cambiado de modelo.');
++      return;
++    }
++    if (emulatorStarted) {
++      if (target === (pendingModel || activeModel) && pendingModel === null) return;
++      if (target === activeModel) {
++        pendingModel = null;
++        updateRomPrompt();
++        screenPrompt.classList.add('hidden');
++        if (!Module._fuse_browser_pause(0)) paused = false;
++        return;
++      }
++      const label = `Spectrum ${target}K`;
++      try {
++        if (confirm(`Hay un programa en ejecución. ¿Guardar el estado actual (snapshot .szx) antes de cambiar a ${label}?\n\nAceptar: guardar y cambiar. Cancelar: más opciones.`)) {
++          releaseAllKeys();
++          Module._fuse_browser_pause(1);
++          saveSnapshot();
++        } else if (!confirm(`¿Cambiar a ${label} sin guardar? Se perderá el estado actual.\n\nAceptar: cambiar sin guardar. Cancelar: mantener el modelo actual.`)) {
++          event.target.selectedIndex = modelIndex(activeModel);
++          if (paused === false) Module._fuse_browser_pause(0);
++          return;
++        }
++      } catch (error) {
++        event.target.selectedIndex = modelIndex(activeModel);
++        Module._fuse_browser_pause(paused ? 1 : 0);
++        setStatus(inputStatus, `No se cambió de modelo: no se pudo guardar el estado (${error.message}).`);
++        return;
++      }
++      if (romStore[target]) {
++        switchModel(target);
++      } else {
++        pendingModel = target;
++        releaseAllKeys();
++        Module._fuse_browser_pause(1);
++        paused = true;
++        romInput.value = '';
++        updateRomPrompt();
++        showScreenMessage(`ROM Spectrum ${target}K no disponible. Selecciona una ROM local de ${modelRomSize(target)} bytes para cambiar de modelo.`);
++        setStatus(romStatus, `Falta la ROM ${target}K.`);
++      }
+@@ -431,7 +556,13 @@
 -  const engine = document.createElement('script');
 -  engine.src = './fuse-test/runtime/fuse.js';
 -  engine.onerror = () => {
