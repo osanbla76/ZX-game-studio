@@ -28,8 +28,10 @@ The original logo, Jugar/BASIC/Proyecto navigation and the existing sections
 are preserved. The 0-9 controls appear in one row, followed by ENTER, ESC and
 SPACE, above the touch joystick. Four A/B/C/D action buttons send real Spectrum
 keyboard-matrix events; use each adjacent selector to assign its key.
-The touch directions send Spectrum cursor keys (CAPS SHIFT plus 5/6/7/8);
-fire sends SPACE. Games must be configured for those keyboard controls.
+The touch joystick offers Cursor (5/6/7/8, fire 0), Sinclair 1 and
+Sinclair 2 mappings, native Kempston, and the previous CAPS SHIFT cursor-key
+mode. Select the matching joystick type in the game. Kempston requires the
+experimental runtime containing the native joystick bridge.
 The approved interrupted white border remains pending: its exact reference
 was not available, so the original logo is displayed without a replacement.
 

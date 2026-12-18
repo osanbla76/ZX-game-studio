@@ -127,7 +127,7 @@ def patch_main_loop(root: Path) -> None:
     source = replace_once(
         source,
         '#include "z80/z80.h"\n',
-        '#include "z80/z80.h"\n#include "snapshot.h"\n#include "tape.h"\n',
+        '#include "z80/z80.h"\n#include "periph.h"\n#include "peripherals/joystick.h"\n#include "snapshot.h"\n#include "tape.h"\n',
         "Fuse browser loader headers",
     )
     source = replace_once(
@@ -138,6 +138,29 @@ uint32_t zx_browser_key_events, zx_browser_file_loads;
 int zx_browser_last_load_result;
 static int zx_browser_paused;
 static int zx_browser_clock_reset;
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_kempston( int button, int pressed )
+{
+  int previous_output;
+  if( button < -1 || button > JOYSTICK_BUTTON_FIRE ||
+      ( pressed != 0 && pressed != 1 ) || ( button == -1 && pressed ) )
+    return 1;
+  if( !machine_current ||
+      ( strcmp( machine_current->id, "48" ) &&
+        strcmp( machine_current->id, "128" ) ) ) return 2;
+
+  settings_current.joy_kempston = 1;
+  periph_activate_type( PERIPH_TYPE_KEMPSTON, 1 );
+  if( !periph_is_active( PERIPH_TYPE_KEMPSTON ) ) return 3;
+  if( button == -1 ) return 0;
+
+  previous_output = settings_current.joystick_keyboard_output;
+  settings_current.joystick_keyboard_output = JOYSTICK_TYPE_KEMPSTON;
+  joystick_press( JOYSTICK_KEYBOARD, (joystick_button)button, pressed );
+  settings_current.joystick_keyboard_output = previous_output;
+  return 0;
+}
 
 EMSCRIPTEN_KEEPALIVE int
 fuse_browser_pause( int paused )
@@ -504,7 +527,7 @@ def patch_web_package(root: Path) -> None:
         "fuse_LDFLAGS += --preload-file emscripten-data@/",
         """fuse_LDFLAGS += --preload-file emscripten-data@/
 fuse_LDFLAGS += -sEXPORTED_RUNTIME_METHODS=callMain,FS,HEAPU8
-fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_tape_state,_fuse_browser_load_buffer,_fuse_browser_pause,_fuse_browser_memory_read,_fuse_browser_memory_bank,_fuse_browser_memory_write,_fuse_browser_select_machine,_fuse_browser_save_snapshot""",
+fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_kempston,_fuse_browser_tape_state,_fuse_browser_load_buffer,_fuse_browser_pause,_fuse_browser_memory_read,_fuse_browser_memory_bank,_fuse_browser_memory_write,_fuse_browser_select_machine,_fuse_browser_save_snapshot""",
         "Fuse runtime and browser bridge linker exports",
     )
     path.write_text(source)

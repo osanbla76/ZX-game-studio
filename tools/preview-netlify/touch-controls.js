@@ -60,6 +60,47 @@
   controlDeck.appendChild(help);
   joystick.insertBefore(controlDeck, joystick.querySelector('h3'));
 
+  const joystickModeLabel = document.createElement('label');
+  joystickModeLabel.textContent = 'Tipo de joystick ';
+  const joystickMode = document.createElement('select');
+  joystickMode.id = 'zx-joystick-type';
+  joystickMode.add(new Option('Cursor (5, 6, 7, 8, 0)', 'CURSOR'));
+  joystickMode.add(new Option('Sinclair 1 (6, 7, 8, 9, 0)', 'SINCLAIR1'));
+  joystickMode.add(new Option('Sinclair 2 (1, 2, 3, 4, 5)', 'SINCLAIR2'));
+  joystickMode.add(new Option('Kempston', 'KEMPSTON'));
+  joystickMode.add(new Option('Teclas cursor + espacio', 'KEYBOARD'));
+  joystickModeLabel.appendChild(joystickMode);
+  joystick.querySelector('h3').after(joystickModeLabel);
+
+  const directionNames = {
+    ARRIBA: 'U', ABAJO: 'D', IZQUIERDA: 'L', DERECHA: 'R', DISPARO: 'F'
+  };
+  for (const button of joystick.querySelectorAll('.pad [data-key],.fire[data-key]')) {
+    button.dataset.joystickDirection = directionNames[button.dataset.key];
+  }
+  const pad = joystick.querySelector('.pad');
+  for (const [direction, name, symbol, position] of [
+    ['UL', 'Arriba izquierda', '↖', 'northwest'],
+    ['UR', 'Arriba derecha', '↗', 'northeast'],
+    ['DL', 'Abajo izquierda', '↙', 'southwest'],
+    ['DR', 'Abajo derecha', '↘', 'southeast']
+  ]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `zx-${position}`;
+    button.dataset.joystickDirection = direction;
+    button.setAttribute('aria-label', name);
+    button.textContent = symbol;
+    pad.appendChild(button);
+  }
+  function updateJoystickMode() {
+    for (const button of joystick.querySelectorAll('[data-joystick-direction]')) {
+      button.dataset.key = `JOY-${joystickMode.value}-${button.dataset.joystickDirection}`;
+    }
+  }
+  joystickMode.addEventListener('change', updateJoystickMode);
+  updateJoystickMode();
+
   const actionPad = document.createElement('div');
   actionPad.className = 'zx-action-pad';
   actionPad.setAttribute('role', 'group');
@@ -100,6 +141,10 @@
     .zx-special-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 auto;width:100%;max-width:560px}
     .zx-special-keys button{min-height:54px;font-size:clamp(14px,2vw,18px);font-weight:700;touch-action:none;user-select:none}
     .zx-keypad-help{font-size:12px;margin:5px auto;max-width:760px}
+    .pad .zx-northwest{grid-column:1;grid-row:1}
+    .pad .zx-northeast{grid-column:3;grid-row:1}
+    .pad .zx-southwest{grid-column:1;grid-row:3}
+    .pad .zx-southeast{grid-column:3;grid-row:3}
     .zx-action-pad{display:grid;grid-template-columns:repeat(2,minmax(70px,1fr));gap:6px;max-width:200px}
     .zx-action-control{display:flex;align-items:center;gap:4px}
     .zx-action-control select{min-width:0;max-width:60px;padding:6px 3px}

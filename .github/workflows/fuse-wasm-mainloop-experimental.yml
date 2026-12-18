@@ -14,6 +14,9 @@ on:
       - 'tools/fuse-smoke/build_fuse_wasm.sh'
       - 'tools/fuse-smoke/app-smoke.cjs'
       - 'tools/fuse-smoke/app-128-smoke.cjs'
+      - 'tools/preview-netlify/fuse-browser.patch'
+      - 'tools/preview-netlify/touch-controls.js'
+      - 'tools/preview-netlify/joystick-smoke.cjs'
 
 permissions:
   contents: read
@@ -53,6 +56,8 @@ jobs:
           node --check tools/fuse-smoke/smoke.cjs
           node --check tools/fuse-smoke/app-smoke.cjs
           node --check tools/fuse-smoke/app-128-smoke.cjs
+          node --check tools/preview-netlify/joystick-smoke.cjs
+          node --check tools/preview-netlify/touch-controls.js
           node --check fuse-test/fuse-browser.js
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/fuse-wasm-mainloop-experimental.yml", aliases: true)'
 
@@ -193,7 +198,6 @@ jobs:
           FUSE_BUILD_MANIFEST: ${{ runner.temp }}/fuse-48k-build/fuse/fuse-build-manifest.json
           FUSE_SMOKE_PORT: '18765'
           FUSE_SMOKE_URL: http://127.0.0.1:18765
-          FUSE_SMOKE_NO_SANDBOX: '1'
         run: |
           set -euo pipefail
           python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
@@ -222,7 +226,6 @@ jobs:
           ZX128_ROM_PATH: ${{ runner.temp }}/private-rom/128.rom
           FUSE_SMOKE_PORT: '18766'
           FUSE_SMOKE_URL: http://127.0.0.1:18766
-          FUSE_SMOKE_NO_SANDBOX: '1'
         run: |
           set -euo pipefail
           python3 tools/fuse-smoke/serve.py > fuse-app-smoke-server.log 2>&1 &
@@ -243,6 +246,44 @@ jobs:
           test "$ready" = true || { echo 'App smoke server did not become ready' >&2; exit 1; }
           timeout 270s node tools/fuse-smoke/app-smoke.cjs
           timeout 240s node tools/fuse-smoke/app-128-smoke.cjs
+
+      - name: Test touch joystick against newly built Fuse
+        env:
+          FUSE_SMOKE_ROOT: ${{ runner.temp }}/zx-joystick-preview
+          FUSE_SMOKE_PORT: '18767'
+          FUSE_SMOKE_URL: http://127.0.0.1:18767
+        run: |
+          set -euo pipefail
+          cp -a "$RUNNER_TEMP/zx-ospectrum-preview-0.1" "$FUSE_SMOKE_ROOT"
+          patch --batch --forward -d "$FUSE_SMOKE_ROOT" -p1 < tools/preview-netlify/fuse-browser.patch
+          cp tools/preview-netlify/touch-controls.js "$FUSE_SMOKE_ROOT/"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          index = Path(os.environ["FUSE_SMOKE_ROOT"]) / "index.html"
+          source = index.read_text()
+          anchor = '<script src="./fuse-test/fuse-browser.js"></script>'
+          if source.count(anchor) != 1:
+              raise SystemExit("Unexpected preview adapter")
+          index.write_text(source.replace(anchor, anchor + '<script src="./touch-controls.js"></script>'))
+          PY
+          python3 tools/fuse-smoke/serve.py > fuse-joystick-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          ready=false
+          for attempt in {1..20}; do
+            if ! ps -p "$SERVER_PID" > /dev/null; then
+              echo 'Joystick smoke server exited unexpectedly' >&2
+              exit 1
+            fi
+            if curl --fail --silent "$FUSE_SMOKE_URL/index.html" -o /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true || { echo 'Joystick smoke server did not become ready' >&2; exit 1; }
+          timeout 180s node tools/preview-netlify/joystick-smoke.cjs
 
       - name: Package verified local preview
         run: |
@@ -298,5 +339,6 @@ jobs:
             fuse-smoke-results/
             fuse-smoke-server.log
             fuse-app-smoke-server.log
+            fuse-joystick-server.log
             fuse-build-logs/
           if-no-files-found: warn

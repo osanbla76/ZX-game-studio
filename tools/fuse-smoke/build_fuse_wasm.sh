@@ -66,6 +66,7 @@ for rom in (build / "roms").glob("*.rom"):
 for symbol in ("callMain", "FS", "HEAPU8", "_malloc", "_free",
                "_fuse_browser_key_press", "_fuse_browser_key_release",
                "_fuse_browser_release_all_keys", "_fuse_browser_keyboard_row",
+               "_fuse_browser_kempston",
                "_fuse_browser_tape_state", "_fuse_browser_load_buffer",
                "_fuse_browser_pause", "_fuse_browser_memory_read",
                "_fuse_browser_memory_bank", "_fuse_browser_memory_write",
