@@ -214,6 +214,41 @@ fuse_browser_keyboard_row( int row )
   return keyboard_return_values[ row ];
 }
 
+static void
+zx_browser_set_rom( char **setting, const char *path )
+{
+  free( *setting );
+  *setting = strdup( path );
+}
+
+/* Hard-resets into the 48K (48) or 128K (128) model using ROMs already
+   written by the host to /roms. Must be called while paused. */
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_select_machine( int model )
+{
+  const char *id;
+
+  if( !zx_browser_paused ) return 2;
+  if( model == 48 ) {
+    zx_browser_set_rom( &settings_current.rom_48, "/roms/48.rom" );
+    id = "48";
+  } else if( model == 128 ) {
+    zx_browser_set_rom( &settings_current.rom_128_0, "/roms/128-0.rom" );
+    zx_browser_set_rom( &settings_current.rom_128_1, "/roms/128-1.rom" );
+    id = "128";
+  } else {
+    return 1;
+  }
+  keyboard_release_all();
+  return machine_select_id( id );
+}
+
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_save_snapshot( const char *filename )
+{
+  return snapshot_write( filename );
+}
+
 EMSCRIPTEN_KEEPALIVE int
 fuse_browser_tape_state( void )
 {
@@ -469,7 +504,7 @@ def patch_web_package(root: Path) -> None:
         "fuse_LDFLAGS += --preload-file emscripten-data@/",
         """fuse_LDFLAGS += --preload-file emscripten-data@/
 fuse_LDFLAGS += -sEXPORTED_RUNTIME_METHODS=callMain,FS,HEAPU8
-fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_tape_state,_fuse_browser_load_buffer,_fuse_browser_pause,_fuse_browser_memory_read,_fuse_browser_memory_bank,_fuse_browser_memory_write""",
+fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_tape_state,_fuse_browser_load_buffer,_fuse_browser_pause,_fuse_browser_memory_read,_fuse_browser_memory_bank,_fuse_browser_memory_write,_fuse_browser_select_machine,_fuse_browser_save_snapshot""",
         "Fuse runtime and browser bridge linker exports",
     )
     path.write_text(source)
