@@ -1,4 +1,4 @@
-ZX OSpectrum Preview 0.3 - manual Netlify deployment
+ZX OSpectrum v0.3 - manual Netlify deployment
 
 This package uses the 48K/128K WebAssembly runtime tested in GitHub Actions
 run 50338753435. It adds numeric controls and 48K/128K switching without
@@ -24,9 +24,18 @@ loading is the default; authentic loading is selectable. A service worker
 caches the application and runtime after a successful online visit.
 Do not open index.html directly via file://.
 
+The original logo, Jugar/BASIC/Proyecto navigation and the existing sections
+are preserved. The 0-9 controls appear in one row, followed by ENTER, ESC and
+SPACE, above the touch joystick. Four A/B/C/D action buttons send real Spectrum
+keyboard-matrix events; use each adjacent selector to assign its key.
+The touch directions send Spectrum cursor keys (CAPS SHIFT plus 5/6/7/8);
+fire sends SPACE. Games must be configured for those keyboard controls.
+The approved interrupted white border remains pending: its exact reference
+was not available, so the original logo is displayed without a replacement.
+
 When an emulator is running, model changes can offer to save an SZX snapshot
-before switching. If a target ROM is not loaded, the browser keeps the current
-screen and prompts for that ROM. ESC is implemented as BREAK (CAPS SHIFT +
+before switching. If a target ROM is not loaded, the browser pauses, clears the
+display and prompts for that ROM. ESC is implemented as BREAK (CAPS SHIFT +
 SPACE), because the original Spectrum has no dedicated ESC key. Numeric
 buttons, ENTER and SPACE send Fuse keyboard-matrix press/release events.
 Virtual controls remain available in fullscreen.
@@ -37,9 +46,9 @@ headers are missing, the emulator cannot start. Safari on iPhone has not
 been tested; installation or operation there is not guaranteed. On a
 supported iPhone, use Safari's Share > Add to Home Screen to try the PWA.
 
-The interface is unchanged from the verified Preview 0.1 package. The
-separately described complete-navigation/library interface was not found.
-Spectrum +2A/+3 and disk loading are not included in this preview.
+The existing Jugar, BASIC and Proyecto sections are retained. The model
+selector exposes only validated 48K and 128K models. Spectrum +2A/+3 and disk
+loading are not included in this preview.
 Runtime SHA-256 hashes are in fuse-test/runtime/fuse-build-manifest.json.
 
 Fuse source: https://github.com/fuse-emulator/fuse/tree/1f77e1d49e69d898e37b626eb55b5b5fc0134702

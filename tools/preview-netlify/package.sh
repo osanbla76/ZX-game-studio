@@ -49,7 +49,25 @@ html = index.read_text()
 anchor = '<script src="./fuse-test/fuse-browser.js"></script>'
 if html.count(anchor) != 1:
     raise SystemExit('Preview index has an unexpected browser adapter')
+title = '<title>Oscar ZX Studio v0.2</title>'
+if html.count(title) != 1 or html.count('Oscar ZX Studio v0.2') != 2:
+    raise SystemExit('Preview index branding differs from the approved baseline')
+html = html.replace(title, '<title>ZX OSpectrum v0.3</title>')
+html = html.replace('Oscar ZX Studio v0.2', 'ZX OSpectrum v0.3')
+for old, new in {
+    'OSCAR ZX STUDIO<br>': 'ZX OSpectrum v0.3<br>',
+    '<h2>Versión 0.2</h2>': '<h2>Versión 0.3</h2>',
+    'Prototipo de interfaz v0.2': 'ZX OSpectrum v0.3',
+}.items():
+    if html.count(old) != 1:
+        raise SystemExit(f'Preview index has unexpected text: {old}')
+    html = html.replace(old, new)
 index.write_text(html.replace(anchor, anchor + '<script src="./touch-controls.js"></script>'))
+manifest_path = root / 'manifest.webmanifest'
+web_manifest = json.loads(manifest_path.read_text())
+web_manifest['name'] = 'ZX OSpectrum v0.3'
+web_manifest['short_name'] = 'ZX OSpectrum'
+manifest_path.write_text(json.dumps(web_manifest) + '\n')
 runtime = root / 'fuse-test/runtime'
 manifest = json.loads((runtime / 'fuse-build-manifest.json').read_text())
 if manifest.get('romEmbedded') is not False:
