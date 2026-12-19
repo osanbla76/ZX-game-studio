@@ -12,7 +12,13 @@ const modes = {
 };
 
 async function exerciseModel(browser, model) {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    serviceWorkers: 'block'
+  });
+  await context.route('**/*', route =>
+    route.request().url().startsWith(`${url}/`) ? route.continue() : route.abort());
+  const page = await context.newPage();
   try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -150,15 +156,20 @@ async function exerciseModel(browser, model) {
     assert.deepEqual(errors, []);
     console.log(`${model}K: Cursor/Sinclair matrix and Kempston Z80 port directions, diagonals, fire and releases passed.`);
   } finally {
-    await page.close();
+    await context.close();
   }
 }
 
 async function main() {
+  const noSandbox = process.env.FUSE_SMOKE_NO_SANDBOX === '1';
+  if (noSandbox && (process.env.GITHUB_ACTIONS !== 'true' ||
+      new URL(url).hostname !== '127.0.0.1')) {
+    throw new Error('Disabling the sandbox is restricted to the isolated GitHub Actions smoke test');
+  }
   const browser = await chromium.launch({
     headless: true,
-    chromiumSandbox: true,
-    ignoreDefaultArgs: ['--no-sandbox'],
+    chromiumSandbox: !noSandbox,
+    ...(noSandbox ? {} : { ignoreDefaultArgs: ['--no-sandbox'] }),
     ...(process.env.FUSE_CHROMIUM_PATH ? { executablePath: process.env.FUSE_CHROMIUM_PATH } : {})
   });
   try {

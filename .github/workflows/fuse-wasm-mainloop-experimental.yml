@@ -198,6 +198,7 @@ jobs:
           FUSE_BUILD_MANIFEST: ${{ runner.temp }}/fuse-48k-build/fuse/fuse-build-manifest.json
           FUSE_SMOKE_PORT: '18765'
           FUSE_SMOKE_URL: http://127.0.0.1:18765
+          FUSE_SMOKE_NO_SANDBOX: '1'
         run: |
           set -euo pipefail
           python3 tools/fuse-smoke/serve.py > fuse-smoke-server.log 2>&1 &
@@ -226,6 +227,7 @@ jobs:
           ZX128_ROM_PATH: ${{ runner.temp }}/private-rom/128.rom
           FUSE_SMOKE_PORT: '18766'
           FUSE_SMOKE_URL: http://127.0.0.1:18766
+          FUSE_SMOKE_NO_SANDBOX: '1'
         run: |
           set -euo pipefail
           python3 tools/fuse-smoke/serve.py > fuse-app-smoke-server.log 2>&1 &
@@ -252,6 +254,7 @@ jobs:
           FUSE_SMOKE_ROOT: ${{ runner.temp }}/zx-joystick-preview
           FUSE_SMOKE_PORT: '18767'
           FUSE_SMOKE_URL: http://127.0.0.1:18767
+          FUSE_SMOKE_NO_SANDBOX: '1'
         run: |
           set -euo pipefail
           cp -a "$RUNNER_TEMP/zx-ospectrum-preview-0.1" "$FUSE_SMOKE_ROOT"
