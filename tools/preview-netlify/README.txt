@@ -25,13 +25,14 @@ caches the application and runtime after a successful online visit.
 Do not open index.html directly via file://.
 
 The original logo, Jugar/BASIC/Proyecto navigation and the existing sections
-are preserved. The 0-9 controls appear in one row, followed by ENTER, ESC and
-SPACE, above the touch joystick. Four A/B/C/D action buttons send real Spectrum
-keyboard-matrix events; use each adjacent selector to assign its key.
-The touch joystick offers Cursor (5/6/7/8, fire 0), Sinclair 1 and
-Sinclair 2 mappings, native Kempston, and the previous CAPS SHIFT cursor-key
-mode. Select the matching joystick type in the game. Kempston requires the
-experimental runtime containing the native joystick bridge.
+are preserved. The 0-9 controls appear in one row, followed by ENTER, ESC,
+SPACE and PAUSA, above the touch joystick. ESC sends BREAK (CAPS SHIFT +
+SPACE). The four configurable action buttons form a diamond: JUMP, ACT 1,
+ACT 2 and FIRE. Each can map to a Spectrum keyboard key or the selected
+joystick mode; mappings are saved locally per model and game filename.
+The touch joystick offers Cursor, Sinclair 1, Sinclair 2 and native Kempston.
+Select the matching joystick type in the game. Kempston uses Fuse's actual
+Kempston port and is under experimental CI validation.
 The approved interrupted white border remains pending: its exact reference
 was not available, so the original logo is displayed without a replacement.
 

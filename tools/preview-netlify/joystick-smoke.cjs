@@ -35,6 +35,13 @@ async function exerciseModel(browser, model) {
     await page.locator('#startEmulator').click();
     await page.waitForFunction(() => window.Module?.fuse48ScreenStats?.frames > 4);
     await page.locator('#mode').selectOption('joystick');
+    const firstFrame = await page.evaluate(() => Module.fuse48ScreenStats.frames);
+    await page.locator('#zx-pause').click();
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => Module.fuse48ScreenStats.frames), firstFrame,
+      'PAUSA did not pause emulation');
+    await page.locator('#zx-pause').click();
+    await page.waitForFunction(frame => Module.fuse48ScreenStats.frames > frame, firstFrame);
 
     async function waitForPort(expected, label) {
       let actual = -1;
@@ -125,6 +132,121 @@ async function exerciseModel(browser, model) {
       await waitForPort(0, `Kempston/${direction} released`);
     }
 
+    const keyboardKeys = {
+      JUMP: [0, 0x02], ACT1: [0, 0x04],
+      ACT2: [0, 0x08]
+    };
+    for (const [action, [row, mask]] of Object.entries(keyboardKeys)) {
+      const button = page.locator(`[data-action="${action}"]`);
+      await button.scrollIntoViewIfNeeded();
+      const position = await button.boundingBox();
+      assert(position, `${action}: missing action button`);
+      await page.mouse.move(position.x + position.width / 2, position.y + position.height / 2);
+      await page.mouse.down();
+      const pressed = await page.evaluate(index => Module._fuse_browser_keyboard_row(index), row);
+      assert.equal(pressed & mask, 0, `${action}: Spectrum key was not pressed`);
+      await page.mouse.up();
+      const released = await page.evaluate(index => Module._fuse_browser_keyboard_row(index), row);
+      assert.equal(released & mask, mask, `${action}: Spectrum key was not released`);
+    }
+    const diamond = await page.evaluate(() => {
+      const center = name => {
+        const rect = document.querySelector(`[data-action="${name}"]`).getBoundingClientRect();
+        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      };
+      return { jump: center('JUMP'), left: center('ACT1'), right: center('ACT2'), fire: center('FIRE') };
+    });
+    assert(diamond.jump.y < diamond.left.y && diamond.jump.y < diamond.right.y &&
+      diamond.fire.y > diamond.left.y && diamond.fire.y > diamond.right.y &&
+      diamond.left.x < diamond.right.x, 'action buttons are not in the approved diamond layout');
+
+    await page.locator('[data-action-map="FIRE"]').selectOption('JOY-F');
+    await page.locator('[data-action-map="ACT1"]').selectOption('KEY-a');
+    assert.equal(await page.evaluate(() => {
+      const key = `zx-ospectrum-controls:${document.getElementById('model').selectedIndex}:default`;
+      return JSON.parse(localStorage.getItem(key)).ACT1;
+    }), 'KEY-a', 'game-specific action mapping was not saved');
+    await page.locator('[data-action-map="ACT1"]').selectOption('JOY-L');
+    await page.evaluate(() => document.getElementById('canvas').focus());
+    async function actionPointer(action, type, id) {
+      await page.locator(`[data-action="${action}"]`).dispatchEvent(type, {
+        pointerId: id, pointerType: 'touch', bubbles: true
+      });
+    }
+    await actionPointer('JUMP', 'pointerdown', 51);
+    await actionPointer('ACT1', 'pointerdown', 52);
+    await waitForPort(2, 'action button mapped to Kempston');
+    const jumpRow = await page.evaluate(() => Module._fuse_browser_keyboard_row(0));
+    assert.equal(jumpRow & 0x02, 0, 'JUMP keyboard mapping was not held with joystick input');
+    await page.keyboard.down('ArrowLeft');
+    await page.keyboard.down('ArrowUp');
+    await waitForPort(10, 'physical arrows and touch direction simultaneous');
+    await actionPointer('FIRE', 'pointerdown', 53);
+    await waitForPort(26, 'simultaneous movement and FIRE');
+    await page.keyboard.up('ArrowLeft');
+    await waitForPort(26, 'one physical direction released while touch and FIRE remain held');
+    await page.keyboard.up('ArrowUp');
+    await waitForPort(18, 'one physical direction and FIRE remain held');
+    await actionPointer('ACT1', 'pointerup', 52);
+    await waitForPort(16, 'touch direction released, FIRE remains held');
+    await actionPointer('JUMP', 'pointerup', 51);
+    assert.equal(await page.evaluate(() => Module._fuse_browser_keyboard_row(0)) & 0x02,
+      0x02, 'JUMP keyboard mapping was not released');
+    await actionPointer('FIRE', 'pointerup', 53);
+    await waitForPort(0, 'all action and physical inputs released');
+    await page.locator('[data-action-map="JUMP"]').selectOption('KEY-w');
+    await page.locator('#zx-reset-actions').click();
+    assert.equal(await page.locator('[data-action-map="JUMP"]').inputValue(), 'KEY-z',
+      'restoring default mappings failed');
+
+    async function checkPhysicalArrow(mode, row, mask, label) {
+      await page.locator('#zx-joystick-type').selectOption(mode);
+      await page.evaluate(() => document.getElementById('canvas').focus());
+      await page.keyboard.down('ArrowLeft');
+      assert.equal(await page.evaluate(index =>
+        Module._fuse_browser_keyboard_row(index), row) & mask, 0,
+      `${label}: physical arrow was not mapped to the selected joystick`);
+      await page.keyboard.up('ArrowLeft');
+      assert.equal(await page.evaluate(index =>
+        Module._fuse_browser_keyboard_row(index), row) & mask, mask,
+      `${label}: physical arrow release failed`);
+    }
+    await checkPhysicalArrow('CURSOR', 3, 0x10, 'Cursor');
+    await checkPhysicalArrow('SINCLAIR1', 4, 0x10, 'Sinclair 1');
+    await checkPhysicalArrow('SINCLAIR2', 3, 0x01, 'Sinclair 2');
+    await page.locator('#zx-joystick-type').selectOption('KEMPSTON');
+    await page.evaluate(() => { window.scrollTo(0, 0); document.getElementById('canvas').focus(); });
+    await page.keyboard.down('ArrowDown');
+    await waitForPort(4, 'physical down arrow');
+    assert.equal(await page.evaluate(() => window.scrollY), 0,
+      'physical arrow key caused browser scrolling during gameplay');
+    await page.keyboard.up('ArrowDown');
+    await waitForPort(0, 'physical down arrow released');
+
+    const specialKeys = [
+      ['SPACE', 7, 0x01],
+      ['ENTER', 6, 0x01],
+      ['ESC', 0, 0x01]
+    ];
+    for (const [key, row, mask] of specialKeys) {
+      const button = page.locator(`.zx-control-deck [data-key="${key}"]`);
+      await button.scrollIntoViewIfNeeded();
+      const position = await button.boundingBox();
+      await page.mouse.move(position.x + position.width / 2, position.y + position.height / 2);
+      await page.mouse.down();
+      assert.equal(await page.evaluate(index =>
+        Module._fuse_browser_keyboard_row(index), row) & mask, 0,
+      `${key}: special key press failed`);
+      await page.mouse.up();
+      assert.equal(await page.evaluate(index =>
+        Module._fuse_browser_keyboard_row(index), row) & mask, mask,
+      `${key}: special key release failed`);
+      if (key === 'ESC') {
+        assert.equal(await page.evaluate(() => Module._fuse_browser_keyboard_row(7)) & 0x01,
+          0x01, 'ESC did not release SPACE together with CAPS SHIFT');
+      }
+    }
+
     const left = page.locator('[data-joystick-direction="L"]');
     await left.scrollIntoViewIfNeeded();
     const position = await left.boundingBox();
@@ -153,8 +275,49 @@ async function exerciseModel(browser, model) {
     await waitForPort(10, 'shared direction remains pressed');
     await pointer('UL', 'pointercancel', 42);
     await waitForPort(0, 'pointer cancellation releases Kempston');
+
+    if (model === '48') {
+      page.on('dialog', async dialog => {
+        if (dialog.type() === 'confirm' &&
+            dialog.message().includes('Hay un programa en ejecución')) await dialog.dismiss();
+        else await dialog.accept();
+      });
+      await page.locator('#zx-joystick-type').selectOption('KEMPSTON');
+      const releaseOnSwitch = page.locator('[data-joystick-direction="L"]');
+      const switchBox = await releaseOnSwitch.boundingBox();
+      await page.mouse.move(switchBox.x + switchBox.width / 2, switchBox.y + switchBox.height / 2);
+      await page.mouse.down();
+      await waitForPort(2, 'before model switch');
+      await page.locator('#model').selectOption({ index: 3 });
+      await page.mouse.up();
+      const rom128 = Buffer.alloc(32768);
+      rom128.set([0xf3, 0x01, 0xfe, 0xf7, 0xed, 0x78, 0x32, 0x00, 0x90,
+        0x01, 0xfe, 0xef, 0xed, 0x78, 0x32, 0x01, 0x90,
+        0x01, 0x1f, 0x00, 0xed, 0x78, 0x32, 0x02, 0x90, 0xc3, 0x01, 0x00]);
+      await page.locator('#rom').setInputFiles({
+        name: 'synthetic-128.rom', mimeType: 'application/octet-stream', buffer: rom128
+      });
+      await page.waitForFunction(() =>
+        document.querySelector('#canvas').getAttribute('aria-label')?.includes('128K') &&
+        window.Module?.fuse48ScreenStats?.is48k === false
+      );
+      await page.locator('#zx-joystick-type').selectOption('KEMPSTON');
+      await waitForPort(0, 'Kempston after 48K to 128K switch');
+      const up = page.locator('[data-joystick-direction="U"]');
+      const upBox = await up.boundingBox();
+      await page.mouse.move(upBox.x + upBox.width / 2, upBox.y + upBox.height / 2);
+      await page.mouse.down();
+      await waitForPort(8, 'before 128K to 48K switch');
+      await page.locator('#model').selectOption({ index: 2 });
+      await page.mouse.up();
+      await page.waitForFunction(() =>
+        document.querySelector('#canvas').getAttribute('aria-label')?.includes('48K') &&
+        window.Module?.fuse48ScreenStats?.is48k === true
+      );
+      await waitForPort(0, 'Kempston after 128K to 48K switch');
+    }
     assert.deepEqual(errors, []);
-    console.log(`${model}K: Cursor/Sinclair matrix and Kempston Z80 port directions, diagonals, fire and releases passed.`);
+    console.log(`${model}K: matrix controls, configurable actions, host arrows, actual Kempston port/release lifecycle${model === '48' ? ', and 48K/128K switching' : ''} passed.`);
   } finally {
     await context.close();
   }

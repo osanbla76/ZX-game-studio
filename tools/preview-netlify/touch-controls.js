@@ -58,6 +58,29 @@
   help.className = 'zx-keypad-help muted';
   help.textContent = 'ESC envía BREAK (CAPS SHIFT + SPACE); su efecto depende del programa.';
   controlDeck.appendChild(help);
+  const pause = document.createElement('button');
+  pause.type = 'button';
+  pause.id = 'zx-pause';
+  pause.textContent = 'PAUSA';
+  pause.setAttribute('aria-pressed', 'false');
+  specialKeys.appendChild(pause);
+  let pausedByControl = false;
+  pause.addEventListener('click', () => {
+    const fn = window.Module?._fuse_browser_pause;
+    if (typeof fn !== 'function') {
+      inputStatus.textContent = 'Fuse no está iniciado.';
+      return;
+    }
+    const next = !pausedByControl;
+    const result = fn(next ? 1 : 0);
+    if (result) {
+      inputStatus.textContent = `Fuse no pudo ${next ? 'pausar' : 'reanudar'} (código ${result}).`;
+      return;
+    }
+    pausedByControl = next;
+    pause.setAttribute('aria-pressed', String(next));
+    pause.textContent = next ? 'REANUDAR' : 'PAUSA';
+  });
   joystick.insertBefore(controlDeck, joystick.querySelector('h3'));
 
   const joystickModeLabel = document.createElement('label');
@@ -95,6 +118,7 @@
   }
   function updateJoystickMode() {
     for (const button of joystick.querySelectorAll('[data-joystick-direction]')) {
+      if (button.dataset.action) continue;
       button.dataset.key = `JOY-${joystickMode.value}-${button.dataset.joystickDirection}`;
     }
   }
@@ -105,31 +129,96 @@
   actionPad.className = 'zx-action-pad';
   actionPad.setAttribute('role', 'group');
   actionPad.setAttribute('aria-label', 'Botones de acción configurables');
-  const actionKeys = ['z', 'x', 'c', 'v'];
-  const keyChoices = 'ZXCVASDFQWERTYUIOPGHJKLBNM'.split('');
-  for (const [index, label] of ['A', 'B', 'C', 'D'].entries()) {
+  const actionDefaults = {
+    JUMP: 'KEY-z',
+    ACT1: 'KEY-x',
+    ACT2: 'KEY-c',
+    FIRE: 'JOY-F'
+  };
+  const actionLabels = { JUMP: 'JUMP', ACT1: 'ACT 1', ACT2: 'ACT 2', FIRE: 'FIRE' };
+  const keyChoices = 'ZXCVASDFQWERTYUIOPGHJKLBNM0123456789'.split('')
+    .map(key => [`KEY-${key.toLowerCase()}`, key]);
+  keyChoices.push(['KEY-space', 'SPACE'], ['KEY-enter', 'ENTER']);
+  const profileName = () => document.getElementById('game').files[0]?.name || 'default';
+  const profileKey = () => `zx-ospectrum-controls:${model.selectedIndex}:${profileName()}`;
+  let actionMappings = { ...actionDefaults };
+
+  function persistActions() {
+    try {
+      localStorage.setItem(profileKey(), JSON.stringify(actionMappings));
+    } catch (error) {
+      inputStatus.textContent = `No se pudieron guardar los controles: ${error.message}`;
+    }
+  }
+
+  function loadActions() {
+    actionMappings = { ...actionDefaults };
+    try {
+      const saved = localStorage.getItem(profileKey());
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        for (const name of Object.keys(actionDefaults)) {
+          if (typeof parsed[name] === 'string' &&
+              (keyChoices.some(([value]) => value === parsed[name]) ||
+               /^JOY-(L|R|U|D|F)$/.test(parsed[name]))) {
+            actionMappings[name] = parsed[name];
+          }
+        }
+      }
+    } catch (error) {
+      inputStatus.textContent = `No se pudieron cargar los controles guardados: ${error.message}`;
+    }
+    for (const select of actionPad.querySelectorAll('[data-action-map]')) {
+      select.value = actionMappings[select.dataset.actionMap];
+      select.dispatchEvent(new Event('change'));
+    }
+  }
+
+  for (const name of ['JUMP', 'ACT1', 'ACT2', 'FIRE']) {
     const control = document.createElement('label');
     control.className = 'zx-action-control';
+    control.dataset.actionControl = name;
     const select = document.createElement('select');
-    select.dataset.actionMap = label;
-    select.setAttribute('aria-label', `Asignar tecla al botón ${label}`);
-    for (const key of keyChoices) select.add(new Option(key, key.toLowerCase()));
-    select.value = actionKeys[index];
-    const button = document.createElement('button');
+    select.dataset.actionMap = name;
+    select.setAttribute('aria-label', `Asignar entrada a ${actionLabels[name]}`);
+    for (const [value, label] of keyChoices) select.add(new Option(label, value));
+    for (const [value, label] of [
+      ['JOY-L', 'Joystick izquierda'], ['JOY-R', 'Joystick derecha'],
+      ['JOY-U', 'Joystick arriba'], ['JOY-D', 'Joystick abajo'],
+      ['JOY-F', 'Joystick FIRE']
+    ]) select.add(new Option(label, value));
+    const button = name === 'FIRE' ? joystick.querySelector('.fire') :
+      document.createElement('button');
     button.type = 'button';
-    button.className = 'zx-action-button';
-    button.dataset.key = actionKeys[index];
-    button.dataset.action = label;
-    button.textContent = label;
-    button.setAttribute('aria-label', `Acción ${label}, tecla ${actionKeys[index].toUpperCase()}`);
+    button.classList.add('zx-action-button');
+    button.classList.remove('fire');
+    button.dataset.action = name;
+    button.textContent = actionLabels[name];
+    button.setAttribute('aria-label', actionLabels[name]);
     select.addEventListener('change', () => {
-      button.dataset.key = select.value;
-      button.setAttribute('aria-label', `Acción ${label}, tecla ${select.value.toUpperCase()}`);
+      const mapped = select.value;
+      button.dataset.key = `ACTION-${mapped}`;
+      actionMappings[name] = mapped;
+      button.setAttribute('aria-label', `${actionLabels[name]}: ${select.selectedOptions[0].textContent}`);
+      persistActions();
     });
     control.append(select, button);
     actionPad.appendChild(control);
   }
+  const resetActions = document.createElement('button');
+  resetActions.type = 'button';
+  resetActions.id = 'zx-reset-actions';
+  resetActions.textContent = 'Restablecer controles';
+  resetActions.addEventListener('click', () => {
+    actionMappings = { ...actionDefaults };
+    persistActions();
+    loadActions();
+  });
   joystick.querySelector('.joy').appendChild(actionPad);
+  joystick.appendChild(resetActions);
+  loadActions();
+  document.getElementById('game').addEventListener('change', loadActions);
+  model.addEventListener('change', loadActions);
 
   const style = document.createElement('style');
   style.textContent = `
@@ -138,17 +227,22 @@
     .zx-control-deck{margin:8px 0 12px}
     .zx-numeric-keypad{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:8px auto 6px;width:100%;max-width:760px}
     .zx-numeric-keypad button{padding:12px 2px;min-width:0;font-size:clamp(14px,2.1vw,20px);touch-action:none;user-select:none}
-    .zx-special-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 auto;width:100%;max-width:560px}
+    .zx-special-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 auto;width:100%;max-width:720px}
     .zx-special-keys button{min-height:54px;font-size:clamp(14px,2vw,18px);font-weight:700;touch-action:none;user-select:none}
     .zx-keypad-help{font-size:12px;margin:5px auto;max-width:760px}
     .pad .zx-northwest{grid-column:1;grid-row:1}
     .pad .zx-northeast{grid-column:3;grid-row:1}
     .pad .zx-southwest{grid-column:1;grid-row:3}
     .pad .zx-southeast{grid-column:3;grid-row:3}
-    .zx-action-pad{display:grid;grid-template-columns:repeat(2,minmax(70px,1fr));gap:6px;max-width:200px}
-    .zx-action-control{display:flex;align-items:center;gap:4px}
-    .zx-action-control select{min-width:0;max-width:60px;padding:6px 3px}
-    .zx-action-button{width:54px;height:48px;font-weight:800;font-size:18px;touch-action:none;user-select:none}
+    .zx-action-pad{display:grid;grid-template-columns:repeat(3,minmax(76px,1fr));grid-template-rows:repeat(3,auto);gap:4px;max-width:330px}
+    .zx-action-control{display:flex;flex-direction:column;align-items:center;gap:3px}
+    .zx-action-control select{min-width:0;max-width:95px;padding:5px 3px;font-size:11px}
+    .zx-action-button{min-width:62px;height:50px;font-weight:800;font-size:15px;touch-action:none;user-select:none}
+    .zx-action-control[data-action-control="JUMP"]{grid-column:2;grid-row:1}
+    .zx-action-control[data-action-control="ACT1"]{grid-column:1;grid-row:2}
+    .zx-action-control[data-action-control="ACT2"]{grid-column:3;grid-row:2}
+    .zx-action-control[data-action-control="FIRE"]{grid-column:2;grid-row:3}
+    #zx-reset-actions{margin-top:5px;font-size:12px}
     #play:fullscreen,#play.zx-fullscreen-fallback{box-sizing:border-box;background:#101827;width:100%;height:100%;max-width:none;overflow:auto;border-radius:0}
     #play.zx-fullscreen-fallback{position:fixed;inset:0;z-index:10000}
     #play:fullscreen>*:not(.screen):not(.toolbar):not(#joystickPanel),
@@ -172,8 +266,8 @@
       #play:fullscreen .pad,#play.zx-fullscreen-fallback .pad{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px)}
       #play:fullscreen .fire,#play.zx-fullscreen-fallback .fire{width:58px;height:58px}
       #play:fullscreen .joy,#play.zx-fullscreen-fallback .joy{flex-wrap:wrap;gap:4px}
-      #play:fullscreen .zx-action-pad,#play.zx-fullscreen-fallback .zx-action-pad{flex:0 0 100%;max-width:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
-      #play:fullscreen .zx-action-control select,#play.zx-fullscreen-fallback .zx-action-control select{width:34px;padding:4px 0}
+      #play:fullscreen .zx-action-pad,#play.zx-fullscreen-fallback .zx-action-pad{flex:0 0 100%;max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+      #play:fullscreen .zx-action-control select,#play.zx-fullscreen-fallback .zx-action-control select{width:44px;padding:4px 0}
       #play:fullscreen .zx-action-button,#play.zx-fullscreen-fallback .zx-action-button{width:36px;height:38px;padding:4px}
     }
     @media (orientation:landscape) and (max-width:900px) and (max-height:600px){
@@ -187,7 +281,7 @@
       .zx-numeric-keypad{gap:3px}
       .zx-numeric-keypad button{padding:10px 0}
       #joystickPanel .joy{flex-wrap:wrap}
-      .zx-action-pad{max-width:100%;grid-template-columns:repeat(4,minmax(50px,1fr))}
+      .zx-action-pad{max-width:100%;grid-template-columns:repeat(3,minmax(50px,1fr))}
     }`;
   document.head.appendChild(style);
 

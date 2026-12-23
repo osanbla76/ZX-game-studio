@@ -227,6 +227,11 @@ fuse_browser_key_release( int key )
 EMSCRIPTEN_KEEPALIVE void
 fuse_browser_release_all_keys( void )
 {
+  int button, previous_output = settings_current.joystick_keyboard_output;
+  settings_current.joystick_keyboard_output = JOYSTICK_TYPE_KEMPSTON;
+  for( button = JOYSTICK_BUTTON_LEFT; button <= JOYSTICK_BUTTON_FIRE; button++ )
+    joystick_press( JOYSTICK_KEYBOARD, (joystick_button)button, 0 );
+  settings_current.joystick_keyboard_output = previous_output;
   keyboard_release_all();
 }
 
