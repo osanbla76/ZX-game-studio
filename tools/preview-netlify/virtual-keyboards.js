@@ -39,7 +39,7 @@
       image: 'teclado 128K.png',
       rows: [
         row(9.3, 35.2, 72.2, [
-          key('ESC', 'CHORD-CAPS-1'), ...numbers, key('DELETE', 'CHORD-CAPS-0')
+          key('ESC', 'CHORD-CAPS-SPACE'), ...numbers, key('DELETE', 'CHORD-CAPS-0')
         ], [1.05, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.4]),
         row(10, 47.8, 71, [
           key('TAB', 'CHORD-CAPS-SYMBOL'), ...letters('QWERTYUIOP')
@@ -65,7 +65,7 @@
       visualOnly: true,
       rows: [
         row(7.9, 41.5, 55.8, [
-          key('ESC', 'CHORD-CAPS-1'), ...numbers, key('-', 'CHORD-SYMBOL-J'),
+          key('ESC', 'CHORD-CAPS-SPACE'), ...numbers, key('-', 'CHORD-SYMBOL-J'),
           key('=', 'CHORD-SYMBOL-L'), key('RESET', 'UNMAPPED-RESET')
         ], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5]),
         row(7.9, 51.3, 55.8, [
@@ -94,7 +94,7 @@
       visualOnly: true,
       rows: [
         row(7.8, 41.5, 59, [
-          key('ESC', 'CHORD-CAPS-1'), ...numbers, key('-', 'CHORD-SYMBOL-J'),
+          key('ESC', 'CHORD-CAPS-SPACE'), ...numbers, key('-', 'CHORD-SYMBOL-J'),
           key('DELETE', 'CHORD-CAPS-0')
         ], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5]),
         row(7.8, 51.1, 59, [
@@ -118,6 +118,34 @@
       ]
     }
   };
+
+  const standardRows = [
+    numbers,
+    letters('QWERTYUIOP'),
+    [...letters('ASDFGHJKL'), key('ENTER')],
+    [key('CAPS SHIFT'), ...letters('ZXCVBNM'), key('SYMBOL SHIFT')],
+    [
+      key('BREAK', 'CHORD-CAPS-SPACE'), key('EDIT', 'CHORD-CAPS-1'),
+      key('DELETE', 'CHORD-CAPS-0'), key('LEFT', 'CHORD-CAPS-5'),
+      key('DOWN', 'CHORD-CAPS-6'), key('UP', 'CHORD-CAPS-7'),
+      key('RIGHT', 'CHORD-CAPS-8'), key('SPACE')
+    ]
+  ];
+  const keyboardModeLabel = document.createElement('label');
+  keyboardModeLabel.className = 'zx-visual-model-label';
+  keyboardModeLabel.textContent = 'Modo de teclado ';
+  const keyboardMode = document.createElement('select');
+  keyboardMode.id = 'zx-keyboard-mode';
+  keyboardMode.add(new Option('ORIGINAL', 'original'));
+  keyboardMode.add(new Option('STANDARD QWERTY', 'standard'));
+  keyboardModeLabel.appendChild(keyboardMode);
+  const keyboardModeStorageKey = 'zx-ospectrum-keyboard-mode';
+  try {
+    const savedMode = localStorage.getItem(keyboardModeStorageKey);
+    if (savedMode === 'standard' || savedMode === 'original') keyboardMode.value = savedMode;
+  } catch (error) {
+    inputStatus.textContent = 'No se pudo leer la preferencia del teclado en este navegador.';
+  }
 
   const keyboardSelector = document.createElement('label');
   keyboardSelector.className = 'zx-visual-model-label';
@@ -159,7 +187,7 @@
   const keyboardHeader = keyboardPanel.querySelector('h3');
   const visualControls = document.createElement('div');
   visualControls.className = 'zx-keyboard-controls';
-  visualControls.append(keyboardSelector, zoomControls);
+  visualControls.append(keyboardModeLabel, keyboardSelector, zoomControls);
   keyboardHeader.after(visualControls, keyboardNote, keyboardViewport);
 
   const oldKeyboardDetails = document.createElement('details');
@@ -169,24 +197,42 @@
   oldKeyboardDetails.append(oldKeyboardLabel, legacyKeyboard);
   keyboardViewport.after(oldKeyboardDetails);
 
+  const keyboardPointers = new Set();
+  keyboardStage.addEventListener('pointerdown', event => {
+    if (event.target.closest('.zx-vkey')) keyboardPointers.add(event.pointerId);
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, event => keyboardPointers.delete(event.pointerId), true);
+  }
+
   function renderKeyboard(value) {
+    for (const pointerId of keyboardPointers) {
+      window.dispatchEvent(new PointerEvent('pointercancel', { pointerId }));
+    }
     const layout = layouts[value] || layouts['48'];
+    const standard = keyboardMode.value === 'standard';
     keyboardStage.replaceChildren();
     keyboardStage.dataset.model = value;
-    const image = document.createElement('img');
-    image.className = 'zx-keyboard-art';
-    image.src = asset('keyboards', layout.image);
-    image.alt = `Referencia visual del ${layout.label}`;
-    image.draggable = false;
-    keyboardStage.appendChild(image);
+    keyboardStage.dataset.mode = keyboardMode.value;
+    if (!standard) {
+      const image = document.createElement('img');
+      image.className = 'zx-keyboard-art';
+      image.src = asset('keyboards', layout.image);
+      image.alt = `Referencia visual del ${layout.label}`;
+      image.draggable = false;
+      keyboardStage.appendChild(image);
+    }
 
-    for (const config of layout.rows) {
+    const rows = standard ? standardRows.map(keys => ({ keys, weights: [] })) : layout.rows;
+    for (const config of rows) {
       const keyRow = document.createElement('div');
       keyRow.className = 'zx-vkey-row';
-      keyRow.style.left = `${config.x}%`;
-      keyRow.style.top = `${config.y}%`;
-      keyRow.style.width = `${config.width}%`;
-      keyRow.style.height = `${config.height}%`;
+      if (!standard) {
+        keyRow.style.left = `${config.x}%`;
+        keyRow.style.top = `${config.y}%`;
+        keyRow.style.width = `${config.width}%`;
+        keyRow.style.height = `${config.height}%`;
+      }
       const weights = config.weights.length ? config.weights : config.keys.map(() => 1);
       keyRow.style.gridTemplateColumns =
         weights.map(weight => `${weight}fr`).join(' ');
@@ -197,6 +243,7 @@
         button.dataset.key = entry.input;
         button.setAttribute('aria-label', `${entry.label}, tecla ${layout.label}`);
         button.title = entry.label;
+        if (standard) button.textContent = entry.label;
         if (entry.input === 'UNMAPPED-RESET') {
           button.disabled = true;
           button.dataset.key = '';
@@ -206,7 +253,10 @@
       }
       keyboardStage.appendChild(keyRow);
     }
-    keyboardNote.textContent = layout.visualOnly
+    keyboardNote.textContent = standard
+      ? 'QWERTY: mantén pulsadas CAPS SHIFT o SYMBOL SHIFT junto a otra tecla para las combinaciones Spectrum.' +
+        (layout.visualOnly ? ' +2A/+3 siguen siendo referencias visuales; no cambia el modelo emulado.' : '')
+      : layout.visualOnly
       ? `${layout.label}: solo se muestra la referencia y el teclado virtual; la emulación de este modelo aún no está disponible. RESET no es una tecla de la matriz.`
       : `${layout.label}: cada zona táctil envía su tecla a la matriz del Fuse emulado. Mantén pulsadas varias zonas para usar modificadores.`;
     updateKeyboardWidth();
@@ -215,7 +265,8 @@
   let zoom = 1;
   function updateKeyboardWidth() {
     const viewportWidth = keyboardViewport.clientWidth || window.innerWidth;
-    const mobileTargetWidth = window.matchMedia('(max-width: 700px)').matches ? 1050 : 0;
+    const mobileTargetWidth = keyboardMode.value === 'standard' ? 600 :
+      (window.matchMedia('(max-width: 700px)').matches ? 1050 : 0);
     const baseWidth = Math.min(1080, Math.max(viewportWidth, mobileTargetWidth));
     keyboardStage.style.width = `${Math.round(baseWidth * zoom)}px`;
     zoomStatus.value = `${Math.round(zoom * 100)}%`;
@@ -227,6 +278,14 @@
   zoomOut.addEventListener('click', () => {
     zoom = Math.max(0.85, Math.round((zoom - 0.15) * 100) / 100);
     updateKeyboardWidth();
+  });
+  keyboardMode.addEventListener('change', () => {
+    try {
+      localStorage.setItem(keyboardModeStorageKey, keyboardMode.value);
+    } catch (error) {
+      inputStatus.textContent = 'No se pudo guardar la preferencia del teclado en este navegador.';
+    }
+    renderKeyboard(keyboardModel.value);
   });
   keyboardModel.addEventListener('change', () => renderKeyboard(keyboardModel.value));
   model.addEventListener('change', () => {
@@ -482,6 +541,10 @@
     .zx-vkey:hover:not(:disabled),.zx-vkey:active{background:#ffffff1a;border-color:#ffd344}
     .zx-vkey:focus-visible{outline:3px solid #ffd344;outline-offset:-3px}
     .zx-vkey:disabled{cursor:not-allowed;background:#08090d20}
+    .zx-keyboard-stage[data-mode=standard]{aspect-ratio:auto;padding:8px;display:grid;gap:6px;touch-action:pan-x pan-y}
+    .zx-keyboard-stage[data-mode=standard] .zx-vkey-row{position:static;gap:6px}
+    .zx-keyboard-stage[data-mode=standard] .zx-vkey{box-sizing:border-box;min-height:48px;padding:3px;border:1px solid #536075;background:#242c39;font-size:clamp(10px,1.3vw,16px);font-weight:700;overflow-wrap:anywhere}
+    .zx-keyboard-stage[data-mode=standard] .zx-vkey:active{background:#475770}
     .zx-legacy-keyboard{margin-top:8px;color:var(--zx-muted)}
     .zx-legacy-keyboard summary{cursor:pointer;padding:8px}
     .zx-action-shelf{margin-top:14px;padding:14px;border:1px solid #303848;border-radius:12px;background:var(--zx-panel)}

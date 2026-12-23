@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'oscar-zx-';
-const CACHE = 'oscar-zx-v10-visual-integration';
+const CACHE = 'oscar-zx-v11-keyboard-modes';
 const ASSETS = [
   './', './index.html', './fuse-test/fuse-browser.js', './manifest.webmanifest',
   './assets/branding/logo.jpg', './icon-192.png', './icon-512.png',

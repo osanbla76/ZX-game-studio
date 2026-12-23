@@ -24,6 +24,13 @@ async function exercise(browser, model) {
     assert.equal(await kempston.evaluate(option => option.disabled), true,
       'Kempston option must be disabled');
     const keyboardModel = page.locator('#zx-keyboard-model');
+    const keyboardMode = page.locator('#zx-keyboard-mode');
+    assert.equal(await keyboardMode.inputValue(), 'original', 'original keyboard is the default');
+    await keyboardMode.selectOption('standard');
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await keyboardMode.inputValue(), 'standard', 'keyboard preference survives reload');
+    assert.equal(await page.locator('.zx-keyboard-stage').getAttribute('data-mode'), 'standard');
+    await keyboardMode.selectOption('original');
     assert.deepEqual(await keyboardModel.locator('option').evaluateAll(options =>
       options.map(option => option.value)), ['48', '128', '+2A', '+3']);
     await page.waitForFunction(() =>
@@ -76,14 +83,72 @@ async function exercise(browser, model) {
     assert.equal((await row(3)) & 0x01, 0, `${model}K virtual key 1 pressed`);
     await pointer('.zx-keyboard-stage [data-key="1"]', 'pointerup', 60);
     assert.equal((await row(3)) & 0x01, 0x01, `${model}K virtual key 1 released`);
+    await keyboardModel.selectOption('48');
+    await pointer('.zx-keyboard-stage [title="CAPS SHIFT"]', 'pointerdown', 64);
+    await pointer('.zx-keyboard-stage [title="SYMBOL SHIFT"]', 'pointerdown', 65);
+    await pointer('.zx-keyboard-stage [title="A"]', 'pointerdown', 66);
+    assert.equal((await row(0)) & 0x01, 0, 'original CAPS SHIFT held');
+    assert.equal((await row(7)) & 0x02, 0, 'original SYMBOL SHIFT held');
+    assert.equal((await row(1)) & 0x01, 0, 'original A held simultaneously');
+    await pointer('.zx-keyboard-stage [title="A"]', 'pointerup', 66);
+    await pointer('.zx-keyboard-stage [title="SYMBOL SHIFT"]', 'pointerup', 65);
+    await pointer('.zx-keyboard-stage [title="CAPS SHIFT"]', 'pointerup', 64);
+    assert.equal((await row(0)) & 0x01, 0x01, 'original CAPS SHIFT released');
+    assert.equal((await row(7)) & 0x02, 0x02, 'original SYMBOL SHIFT released');
+    assert.equal((await row(1)) & 0x01, 0x01, 'original A released');
     await keyboardModel.selectOption('+2A');
-    await pointer('.zx-keyboard-stage [data-key="CHORD-CAPS-1"]', 'pointerdown', 61);
+    await pointer('.zx-keyboard-stage [title="EDIT"]', 'pointerdown', 61);
     assert.equal((await row(0)) & 0x01, 0, 'modifier chord CAPS SHIFT pressed');
     assert.equal((await row(3)) & 0x01, 0, 'modifier chord 1 pressed');
-    await pointer('.zx-keyboard-stage [data-key="CHORD-CAPS-1"]', 'pointerup', 61);
+    assert.equal((await row(7)) & 0x01, 0x01, 'EDIT does not send BREAK');
+    await pointer('.zx-keyboard-stage [title="EDIT"]', 'pointerup', 61);
     assert.equal((await row(0)) & 0x01, 0x01, 'modifier chord CAPS SHIFT released');
     assert.equal((await row(3)) & 0x01, 0x01, 'modifier chord 1 released');
+    for (const layout of ['128', '+2A', '+3']) {
+      await keyboardModel.selectOption(layout);
+      await pointer('.zx-keyboard-stage [title="ESC"]', 'pointerdown', 62);
+      assert.equal((await row(0)) & 0x01, 0, `${layout} ESC holds CAPS SHIFT`);
+      assert.equal((await row(7)) & 0x01, 0, `${layout} ESC holds SPACE (BREAK)`);
+      assert.equal((await row(3)) & 0x01, 0x01, `${layout} ESC does not send EDIT`);
+      await pointer('.zx-keyboard-stage [title="ESC"]', 'pointerup', 62);
+      assert.equal((await row(0)) & 0x01, 0x01, `${layout} ESC releases CAPS SHIFT`);
+      assert.equal((await row(7)) & 0x01, 0x01, `${layout} ESC releases SPACE`);
+    }
     await keyboardModel.selectOption(String(model));
+    await keyboardMode.selectOption('standard');
+    const standardKey = label => `.zx-keyboard-stage [title="${label}"]`;
+    await pointer(standardKey('CAPS SHIFT'), 'pointerdown', 70);
+    await pointer(standardKey('SYMBOL SHIFT'), 'pointerdown', 71);
+    await pointer(standardKey('A'), 'pointerdown', 72);
+    assert.equal((await row(0)) & 0x01, 0, 'standard CAPS SHIFT held');
+    assert.equal((await row(7)) & 0x02, 0, 'standard SYMBOL SHIFT held');
+    assert.equal((await row(1)) & 0x01, 0, 'standard A held simultaneously');
+    await pointer(standardKey('A'), 'pointerup', 72);
+    await pointer(standardKey('SYMBOL SHIFT'), 'pointerup', 71);
+    await pointer(standardKey('CAPS SHIFT'), 'pointerup', 70);
+    assert.equal((await row(0)) & 0x01, 0x01, 'standard CAPS SHIFT released');
+    assert.equal((await row(7)) & 0x02, 0x02, 'standard SYMBOL SHIFT released');
+    assert.equal((await row(1)) & 0x01, 0x01, 'standard A released');
+    await pointer(standardKey('ENTER'), 'pointerdown', 74);
+    assert.equal((await row(6)) & 0x01, 0, 'standard ENTER pressed');
+    await pointer(standardKey('ENTER'), 'pointerup', 74);
+    assert.equal((await row(6)) & 0x01, 0x01, 'standard ENTER released');
+    await pointer(standardKey('EDIT'), 'pointerdown', 75);
+    assert.equal((await row(0)) & 0x01, 0, 'standard EDIT holds CAPS SHIFT');
+    assert.equal((await row(3)) & 0x01, 0, 'standard EDIT holds 1');
+    await pointer(standardKey('EDIT'), 'pointerup', 75);
+    assert.equal((await row(0)) & 0x01, 0x01, 'standard EDIT releases CAPS SHIFT');
+    assert.equal((await row(3)) & 0x01, 0x01, 'standard EDIT releases 1');
+    await keyboardModel.selectOption('+3');
+    assert.equal(await keyboardMode.inputValue(), 'standard', 'mode remains selected across layouts');
+    assert.match(await page.locator('.zx-keyboard-note').textContent(), /no cambia el modelo emulado/);
+    await keyboardModel.selectOption(String(model));
+    await pointer(standardKey('BREAK'), 'pointerdown', 73);
+    assert.equal((await row(0)) & 0x01, 0, 'standard BREAK holds CAPS SHIFT');
+    assert.equal((await row(7)) & 0x01, 0, 'standard BREAK holds SPACE');
+    await keyboardMode.selectOption('original');
+    assert.equal((await row(0)) & 0x01, 0x01, 'switching modes releases CAPS SHIFT');
+    assert.equal((await row(7)) & 0x01, 0x01, 'switching modes releases SPACE');
     await page.locator('.zx-keyboard-toggle').click();
 
     await page.locator('#zx-pause').click();
@@ -167,6 +232,15 @@ async function exercise(browser, model) {
     assert.equal(mobile.scrollWidth <= mobile.width, true, 'mobile layout must not overflow horizontally');
     assert.equal(mobile.pad > 0 && mobile.fire >= 40, true, 'mobile joystick and action targets are visible');
     assert.equal(mobile.positioned, true, 'mobile joystick and action pad flank the screen');
+    await page.locator('.zx-keyboard-toggle').click();
+    await keyboardMode.selectOption('standard');
+    await page.locator('.zx-keyboard-zoom button[aria-label="Reducir zoom del teclado"]').click();
+    const minKeySize = await page.locator('.zx-keyboard-stage .zx-vkey').evaluateAll(buttons =>
+      Math.min(...buttons.map(button => {
+        const rect = button.getBoundingClientRect();
+        return Math.min(rect.width, rect.height);
+      })));
+    assert.equal(minKeySize >= 44, true, 'standard iPhone touch targets are at least 44px');
     assert.deepEqual(errors, []);
     console.log(`${model}K: Cursor/Sinclair, arrows, actions, simultaneous input and release passed.`);
   } finally {

@@ -46,6 +46,13 @@ the joystick is positioned at the left of the display and the action diamond
 at the right; safe-area insets are respected. Physical arrow keys and the
 existing configurable action mappings remain intact.
 
+The virtual keyboard offers ORIGINAL (the supplied model-specific image) and
+STANDARD QWERTY modes. The selected mode is stored locally when browser
+storage is available. STANDARD uses larger keys and horizontal scrolling on
+small screens; both modes send the same Fuse matrix inputs and support
+simultaneous CAPS SHIFT and SYMBOL SHIFT. The supplied images have not yet
+been fully audited for historical accuracy.
+
 The 0-9 controls appear in one row, followed by ENTER, ESC, SPACE and PAUSA.
 The approved original FIRE/JUMP/ACT 1/ACT 2 artwork and eight-direction
 joystick artwork are used. ESC sends BREAK (CAPS SHIFT + SPACE). The four
