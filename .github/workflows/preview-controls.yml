@@ -50,6 +50,9 @@ jobs:
           mkdir "$RUNNER_TEMP/preview-artifact"
           gh run download 50338753435 -R "$REPOSITORY" -n zx-ospectrum-preview-0.1 -D "$RUNNER_TEMP/preview-artifact"
           bash tools/preview-netlify/package.sh "$RUNNER_TEMP/preview-artifact/zx-ospectrum-preview-0.1.zip" "$RUNNER_TEMP/controls-preview"
+          cmp tools/preview-netlify/touch-controls.js "$RUNNER_TEMP/controls-preview/touch-controls.js"
+          git rev-parse HEAD
+          sha256sum "$RUNNER_TEMP/preview-artifact/zx-ospectrum-preview-0.1.zip" "$RUNNER_TEMP/controls-preview/touch-controls.js"
 
       - name: Test Cursor, Sinclair and action controls
         env:

@@ -20,7 +20,15 @@ async function exercise(browser, model) {
   page.on('pageerror', error => errors.push(error.message));
   try {
     await page.goto(`${url}/index.html`, { waitUntil: 'networkidle' });
-    assert(await page.locator('#zx-joystick-type option[value="KEMPSTON"]').isDisabled());
+    const kempston = page.locator('#zx-joystick-type option[value="KEMPSTON"]');
+    assert.equal(await kempston.evaluate(option => option.disabled), true,
+      'Kempston option must be disabled');
+    await page.locator('#mode').selectOption('joystick');
+    const selector = page.locator('#zx-joystick-type');
+    await selector.focus();
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    assert.equal(await selector.inputValue(), 'KEYBOARD', 'keyboard navigation must skip Kempston');
     if (model === 128) await page.locator('#model').selectOption({ index: 3 });
     const rom = Buffer.alloc(model === 128 ? 32768 : 16384);
     // Continuously read the two ULA digit rows into RAM.
@@ -29,7 +37,6 @@ async function exercise(browser, model) {
     await page.locator('#rom').setInputFiles({ name: 'synthetic.rom', mimeType: 'application/octet-stream', buffer: rom });
     await page.locator('#startEmulator').click();
     await page.waitForFunction(() => window.Module?.fuse48ScreenStats?.frames > 4);
-    await page.locator('#mode').selectOption('joystick');
     const row = index => page.evaluate(i => Module._fuse_browser_keyboard_row(i), index);
     const pointer = (selector, type, id) => page.locator(selector).dispatchEvent(type, {
       pointerId: id, pointerType: 'touch', bubbles: true
