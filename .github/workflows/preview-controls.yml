@@ -7,9 +7,12 @@ on:
       - '.github/workflows/preview-controls.yml'
       - 'tools/preview-netlify/fuse-browser.patch'
       - 'tools/preview-netlify/touch-controls.js'
+      - 'tools/preview-netlify/virtual-keyboards.js'
       - 'tools/preview-netlify/controls-smoke.cjs'
       - 'tools/preview-netlify/package.sh'
       - 'tools/preview-netlify/README.txt'
+      - 'tools/preview-netlify/sw.js'
+      - 'assets/**'
       - '.github/workflows/fuse-wasm-mainloop-experimental.yml'
   workflow_dispatch:
 
@@ -51,6 +54,7 @@ jobs:
           gh run download 50338753435 -R "$REPOSITORY" -n zx-ospectrum-preview-0.1 -D "$RUNNER_TEMP/preview-artifact"
           bash tools/preview-netlify/package.sh "$RUNNER_TEMP/preview-artifact/zx-ospectrum-preview-0.1.zip" "$RUNNER_TEMP/controls-preview"
           cmp tools/preview-netlify/touch-controls.js "$RUNNER_TEMP/controls-preview/touch-controls.js"
+          cmp tools/preview-netlify/virtual-keyboards.js "$RUNNER_TEMP/controls-preview/virtual-keyboards.js"
           git rev-parse HEAD
           sha256sum "$RUNNER_TEMP/preview-artifact/zx-ospectrum-preview-0.1.zip" "$RUNNER_TEMP/controls-preview/touch-controls.js"
 
@@ -63,6 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check tools/preview-netlify/controls-smoke.cjs
+          node --check tools/preview-netlify/virtual-keyboards.js
           python3 tools/fuse-smoke/serve.py > "$RUNNER_TEMP/controls-server.log" 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID"' EXIT

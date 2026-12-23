@@ -32,10 +32,51 @@ with zipfile.ZipFile(path) as archive:
         raise SystemExit('Unexpected files in the Preview 0.1 archive')
 PY
 
+python3 - "$overlay/../.." <<'PY'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+originals = {
+    'logo.jpg': 'assets/branding/logo.jpg',
+    'icon-192.png': 'assets/branding/icon-192.png',
+    'icon-512.png': 'assets/branding/icon-512.png',
+    'icono JUGAR.jpg': 'assets/navigation/icono JUGAR.jpg',
+    'icono PROGRAMAR.jpg': 'assets/navigation/icono PROGRAMAR.jpg',
+    'icono BIBLIOTECA.jpg': 'assets/navigation/icono BIBLIOTECA.jpg',
+    'icono DEPURAR.jpg': 'assets/navigation/icono DEPURAR.jpg',
+    'icono ESQUEMATICOS.jpg': 'assets/navigation/icono ESQUEMATICOS.jpg',
+    'icono IA.jpg': 'assets/navigation/icono IA.jpg',
+    'icono AYUDA.jpg': 'assets/navigation/icono AYUDA.jpg',
+    'flechas joystick.jpg': 'assets/controls/flechas joystick.jpg',
+    'iconos teclado.png': 'assets/controls/iconos teclado.png',
+    'iconos botones juego.jpg': 'assets/controls/iconos botones juego.jpg',
+    'icono sonido.png': 'assets/actions/icono sonido.png',
+    'icono mapas.png': 'assets/actions/icono mapas.png',
+    'icono laboratorio.png': 'assets/actions/icono laboratorio.png',
+    'icono captura.png': 'assets/actions/icono captura.png',
+    'icono guardar.png': 'assets/actions/icono guardar.png',
+    'icono cargar.png': 'assets/actions/icono cargar.png',
+    'icono trucos.png': 'assets/actions/icono trucos.png',
+    'icono configurar.png': 'assets/actions/icono configurar.png',
+    'icono reiniciar.png': 'assets/actions/icono reiniciar.png',
+    'icono programa.png': 'assets/actions/icono programa.png',
+    'teclado 48K.png': 'assets/keyboards/teclado 48K.png',
+    'teclado 128K.png': 'assets/keyboards/teclado 128K.png',
+    'Teclado +2A.png': 'assets/keyboards/Teclado +2A.png',
+    'teclado +3.png': 'assets/keyboards/teclado +3.png',
+}
+for original, copy in originals.items():
+    if (root / original).read_bytes() != (root / copy).read_bytes():
+        raise SystemExit(f'Original visual asset differs from its working copy: {original}')
+PY
+
 mkdir "$output"
 unzip -q "$source_zip" -d "$output"
 patch --batch --forward -d "$output" -p1 < "$overlay/fuse-browser.patch"
-cp "$overlay/_headers" "$overlay/sw.js" "$overlay/README.txt" "$overlay/touch-controls.js" "$output/"
+cp "$overlay/_headers" "$overlay/sw.js" "$overlay/README.txt" \
+  "$overlay/touch-controls.js" "$overlay/virtual-keyboards.js" "$output/"
+cp -R "$overlay/../../assets" "$output/"
 
 python3 - "$output" <<'PY'
 import hashlib
@@ -49,11 +90,19 @@ html = index.read_text()
 anchor = '<script src="./fuse-test/fuse-browser.js"></script>'
 if html.count(anchor) != 1:
     raise SystemExit('Preview index has an unexpected browser adapter')
+viewport = '<meta name="viewport" content="width=device-width,initial-scale=1">'
+if html.count(viewport) != 1:
+    raise SystemExit('Preview index has an unexpected viewport declaration')
+html = html.replace(viewport,
+    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">')
 title = '<title>Oscar ZX Studio v0.2</title>'
 if html.count(title) != 1 or html.count('Oscar ZX Studio v0.2') != 2:
     raise SystemExit('Preview index branding differs from the approved baseline')
 html = html.replace(title, '<title>ZX OSpectrum v0.3</title>')
 html = html.replace('Oscar ZX Studio v0.2', 'ZX OSpectrum v0.3')
+if html.count('src="logo.jpg"') != 1:
+    raise SystemExit('Preview index has an unexpected logo reference')
+html = html.replace('src="logo.jpg"', 'src="assets/branding/logo.jpg"')
 for old, new in {
     'OSCAR ZX STUDIO<br>': 'ZX OSpectrum v0.3<br>',
     '<h2>Versión 0.2</h2>': '<h2>Versión 0.3</h2>',
@@ -62,7 +111,11 @@ for old, new in {
     if html.count(old) != 1:
         raise SystemExit(f'Preview index has unexpected text: {old}')
     html = html.replace(old, new)
-index.write_text(html.replace(anchor, anchor + '<script src="./touch-controls.js"></script>'))
+scripts = (
+    '<script src="./touch-controls.js"></script>'
+    '<script src="./virtual-keyboards.js"></script>'
+)
+index.write_text(html.replace(anchor, anchor + scripts))
 manifest_path = root / 'manifest.webmanifest'
 web_manifest = json.loads(manifest_path.read_text())
 web_manifest['name'] = 'ZX OSpectrum v0.3'
@@ -82,4 +135,5 @@ if any(path.suffix.lower() in {'.rom', '.tap', '.tzx', '.dsk', '.sna', '.z80'}
 PY
 node --check "$output/fuse-test/fuse-browser.js"
 node --check "$output/touch-controls.js"
+node --check "$output/virtual-keyboards.js"
 node --check "$output/sw.js"

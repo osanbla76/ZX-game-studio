@@ -37,7 +37,10 @@
 +    return true;
 +  }
 +
-@@ -95,0 +127,21 @@
+@@ -95,0 +127,24 @@
++    const chord = /^CHORD-(CAPS|SYMBOL)-(SPACE|CAPS|SYMBOL|[A-Z0-9])$/.exec(key);
++    if (chord) return [chord[1] === 'CAPS' ? 0x101 : 0x102,
++      ({ SPACE: 0x20, CAPS: 0x101, SYMBOL: 0x102 }[chord[2]] || chord[2].toLowerCase().charCodeAt(0))];
 +    const action = /^ACTION-(KEY-(SPACE|ENTER|[A-Z0-9])|JOY-(L|R|U|D|F))$/.exec(key);
 +    if (action) {
 +      if (action[2]) {
@@ -59,7 +62,7 @@
 +      if (joystick[1] === 'KEYBOARD' && joystick[2] !== 'F') codes.unshift(0x101);
 +      return codes;
 +    }
-@@ -120,4 +172,11 @@
+@@ -120,4 +175,11 @@
 -    if (event.code === 'ArrowLeft') return [0x101, 0x35];
 -    if (event.code === 'ArrowDown') return [0x101, 0x36];
 -    if (event.code === 'ArrowUp') return [0x101, 0x37];
@@ -75,10 +78,10 @@
 +        ArrowUp: [0x101, 0x37], ArrowRight: [0x101, 0x38]
 +      })[event.code];
 +    }
-@@ -129 +188 @@
+@@ -129 +191 @@
 -    if (event.code === 'Escape') return [0x101, 0x31];
 +    if (event.code === 'Escape') return [0x101, 0x20];
-@@ -163,0 +223,10 @@
+@@ -163,0 +226,10 @@
 +  document.addEventListener('change', event => {
 +    if (event.target.id !== 'zx-joystick-type') return;
 +    for (const [pointerId, held] of pointerKeys) {
@@ -89,9 +92,9 @@
 +    }
 +    enableKempston();
 +  });
-@@ -179,0 +249 @@
+@@ -179,0 +252 @@
 +    if (codes.some(code => code >= 0x200 && code <= 0x204) && !enableKempston()) return;
-@@ -181 +251,6 @@
+@@ -181 +254,6 @@
 -    button.setPointerCapture(event.pointerId);
 +    try {
 +      button.setPointerCapture(event.pointerId);
@@ -99,28 +102,28 @@
 +      // Synthetic pointer events and some embedded browsers may not expose
 +      // pointer capture; the matrix press/release is still valid.
 +    }
-@@ -193,2 +268,2 @@
+@@ -193,2 +271,2 @@
 -  document.addEventListener('pointerup', releasePointer);
 -  document.addEventListener('pointercancel', releasePointer);
 +  window.addEventListener('pointerup', releasePointer, true);
 +  window.addEventListener('pointercancel', releasePointer, true);
-@@ -210 +285,2 @@
+@@ -210 +288,2 @@
 -    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
 +    promptText.textContent = startupBlockMessage ||
 +      `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
-@@ -237,0 +314,6 @@
+@@ -237,0 +317,6 @@
 +      if (emulatorStarted && pendingModel === model) {
 +        romStore[model] = bytes;
 +        romBytes = null;
 +        romInput.value = '';
 +        switchModel(model);
 +      }
-@@ -259,0 +342,2 @@
+@@ -259,0 +345,2 @@
 +      enableKempston();
 +      romStore[activeModel] = romBytes;
-@@ -320,0 +405 @@
+@@ -320,0 +408 @@
 +        enableKempston();
-@@ -351,0 +437,65 @@
+@@ -351,0 +440,65 @@
 +  const modelIndex = model => (model === '128' ? 3 : 2);
 +  const modelRomSize = model => (model === '128' ? 32768 : 16384);
 +
@@ -186,7 +189,7 @@
 +    }
 +  }
 +
-@@ -354,5 +504,45 @@
+@@ -354,5 +507,45 @@
 -    if (emulatorStarted || ![2, 3].includes(event.target.selectedIndex)) {
 -      event.target.selectedIndex = activeModel === '128' ? 3 : 2;
 -      setStatus(inputStatus, emulatorStarted
@@ -237,7 +240,7 @@
 +        showScreenMessage(`ROM Spectrum ${target}K no disponible. Selecciona una ROM local de ${modelRomSize(target)} bytes para cambiar de modelo.`);
 +        setStatus(romStatus, `Falta la ROM ${target}K.`);
 +      }
-@@ -431,7 +621,13 @@
+@@ -431,7 +624,13 @@
 -  const engine = document.createElement('script');
 -  engine.src = './fuse-test/runtime/fuse.js';
 -  engine.onerror = () => {

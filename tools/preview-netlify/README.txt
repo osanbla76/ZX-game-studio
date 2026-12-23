@@ -24,15 +24,41 @@ loading is the default; authentic loading is selectable. A service worker
 caches the application and runtime after a successful online visit.
 Do not open index.html directly via file://.
 
-The original logo, Jugar/BASIC/Proyecto navigation and the existing sections
-are preserved. The 0-9 controls appear in one row, followed by ENTER, ESC,
-SPACE and PAUSA, above the touch joystick. ESC sends BREAK (CAPS SHIFT +
-SPACE). The four configurable action buttons form a diamond: JUMP, ACT 1,
-ACT 2 and FIRE. Each can map to a Spectrum keyboard key or the selected
-joystick mode; mappings are saved locally per model and game filename.
-The touch joystick offers Cursor, Sinclair 1 and Sinclair 2. Select the
-matching joystick type in the game. Native Kempston remains disabled pending
-resolution of a release-state failure.
+The supplied original images are preserved byte-for-byte at the repository
+root and copied into assets/branding, assets/navigation, assets/controls,
+assets/actions and assets/keyboards. The package validates each copy against
+its original. No replacement artwork or image recompression is used.
+
+The seven approved navigation icons are shown; sections not yet implemented
+are marked as in preparation. The existing game, BASIC editor and help/project
+content remain accessible. Spectrum Dark uses charcoal panels, high-contrast
+text and restrained rainbow accents. The original logo is unchanged; the
+interrupted white border remains pending because its exact reference is not
+available.
+
+The 48K and 128K keyboard references have individual accessible touch areas
+connected to the Fuse keyboard matrix, including simultaneous modifier keys.
+The +2A and +3 images are visual-only references; selecting them in the
+keyboard-layout control does not change the emulated machine. Keyboard zoom
+and horizontal scrolling increase mobile touch-target size. A text keyboard
+remains available as an accessible alternative. In landscape mobile layout,
+the joystick is positioned at the left of the display and the action diamond
+at the right; safe-area insets are respected. Physical arrow keys and the
+existing configurable action mappings remain intact.
+
+The 0-9 controls appear in one row, followed by ENTER, ESC, SPACE and PAUSA.
+The approved original FIRE/JUMP/ACT 1/ACT 2 artwork and eight-direction
+joystick artwork are used. ESC sends BREAK (CAPS SHIFT + SPACE). The four
+configurable action buttons form a diamond and can map to a Spectrum keyboard
+key or the selected joystick mode; mappings are saved locally per model and
+game filename. Cursor, Sinclair 1 and Sinclair 2 remain available. Native
+Kempston remains disabled pending validation.
+
+The standard controls smoke test verifies keyboard-matrix press/release,
+navigation, original image loading and desktop/mobile layout in addition to
+the existing 48K/128K controls regression. The separate joystick-smoke.cjs
+retains the experimental Kempston port test; its release-state failure is not
+part of the standard regression gate.
 The standard controls smoke tests Cursor/Sinclair and keyboard-matrix input.
 The separate joystick-smoke.cjs retains the experimental Kempston port test;
 its release-state failure is not part of the standard regression gate.

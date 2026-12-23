@@ -23,6 +23,24 @@ async function exercise(browser, model) {
     const kempston = page.locator('#zx-joystick-type option[value="KEMPSTON"]');
     assert.equal(await kempston.evaluate(option => option.disabled), true,
       'Kempston option must be disabled');
+    const keyboardModel = page.locator('#zx-keyboard-model');
+    assert.deepEqual(await keyboardModel.locator('option').evaluateAll(options =>
+      options.map(option => option.value)), ['48', '128', '+2A', '+3']);
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.zx-nav-item img, .zx-keyboard-art')].every(image =>
+        image.complete && image.naturalWidth > 0));
+    assert.equal(await page.locator('.zx-nav-item').count(), 7, 'approved navigation icons');
+    assert.equal(await page.locator('[data-action="JUMP"]').isVisible(), true,
+      'action buttons remain visible on desktop');
+    await keyboardModel.selectOption('+2A');
+    assert.equal(await page.locator('.zx-keyboard-stage').getAttribute('data-model'), '+2A');
+    assert.equal(await page.locator('.zx-keyboard-stage .zx-vkey').count() >= 40, true,
+      '+2A visual keyboard has individual touch areas');
+    await keyboardModel.selectOption('+3');
+    assert.equal(await page.locator('.zx-keyboard-art').getAttribute('alt'),
+      'Referencia visual del ZX Spectrum +3 (referencia visual)');
+    assert.match(await page.locator('.zx-keyboard-note').textContent(), /solo se muestra la referencia/);
+    await keyboardModel.selectOption(model === 128 ? '128' : '48');
     await page.locator('#mode').selectOption('joystick');
     const selector = page.locator('#zx-joystick-type');
     await selector.focus();
@@ -41,6 +59,19 @@ async function exercise(browser, model) {
     const pointer = (selector, type, id) => page.locator(selector).dispatchEvent(type, {
       pointerId: id, pointerType: 'touch', bubbles: true
     });
+
+    await pointer('.zx-keyboard-stage [data-key="1"]', 'pointerdown', 60);
+    assert.equal((await row(3)) & 0x01, 0, `${model}K virtual key 1 pressed`);
+    await pointer('.zx-keyboard-stage [data-key="1"]', 'pointerup', 60);
+    assert.equal((await row(3)) & 0x01, 0x01, `${model}K virtual key 1 released`);
+    await page.locator('#zx-keyboard-model').selectOption('+2A');
+    await pointer('.zx-keyboard-stage [data-key="CHORD-CAPS-1"]', 'pointerdown', 61);
+    assert.equal((await row(0)) & 0x01, 0, 'modifier chord CAPS SHIFT pressed');
+    assert.equal((await row(3)) & 0x01, 0, 'modifier chord 1 pressed');
+    await pointer('.zx-keyboard-stage [data-key="CHORD-CAPS-1"]', 'pointerup', 61);
+    assert.equal((await row(0)) & 0x01, 0x01, 'modifier chord CAPS SHIFT released');
+    assert.equal((await row(3)) & 0x01, 0x01, 'modifier chord 1 released');
+    await page.locator('#zx-keyboard-model').selectOption(model === 128 ? '128' : '48');
 
     await page.locator('#zx-pause').click();
     const paused = await page.evaluate(() => Module.fuse48ScreenStats.frames);
@@ -105,6 +136,17 @@ async function exercise(browser, model) {
     assert.equal(await page.locator('[data-action-map="JUMP"]').inputValue(), 'KEY-a');
     await page.locator('#zx-reset-actions').click();
     assert.equal(await page.locator('[data-action-map="JUMP"]').inputValue(), 'KEY-z');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.locator('#mode').selectOption('joystick');
+    await page.waitForFunction(() => document.getElementById('play').classList.contains('zx-show-touch-joystick'));
+    const mobile = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      pad: document.querySelector('#joystickPanel .pad').getBoundingClientRect().width,
+      fire: document.querySelector('[data-action="FIRE"]').getBoundingClientRect().width
+    }));
+    assert.equal(mobile.scrollWidth <= mobile.width, true, 'mobile layout must not overflow horizontally');
+    assert.equal(mobile.pad > 0 && mobile.fire >= 40, true, 'mobile joystick and action targets are visible');
     assert.deepEqual(errors, []);
     console.log(`${model}K: Cursor/Sinclair, arrows, actions, simultaneous input and release passed.`);
   } finally {
