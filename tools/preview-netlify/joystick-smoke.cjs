@@ -23,6 +23,8 @@ async function exerciseModel(browser, model) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${url}/index.html`, { waitUntil: 'networkidle' });
+    // Experimental-only test: Kempston remains disabled in the user interface.
+    await page.locator('#zx-joystick-type option[value="KEMPSTON"]').evaluate(option => { option.disabled = false; });
     if (model === '128') await page.locator('#model').selectOption({ index: 3 });
     const rom = Buffer.alloc(model === '128' ? 32768 : 16384);
     // Sample both ULA digit rows and Kempston port 0x1f into RAM.

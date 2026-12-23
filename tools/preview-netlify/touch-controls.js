@@ -90,7 +90,9 @@
   joystickMode.add(new Option('Cursor (5, 6, 7, 8, 0)', 'CURSOR'));
   joystickMode.add(new Option('Sinclair 1 (6, 7, 8, 9, 0)', 'SINCLAIR1'));
   joystickMode.add(new Option('Sinclair 2 (1, 2, 3, 4, 5)', 'SINCLAIR2'));
-  joystickMode.add(new Option('Kempston', 'KEMPSTON'));
+  const kempstonOption = new Option('Kempston (pendiente de validación)', 'KEMPSTON');
+  kempstonOption.disabled = true;
+  joystickMode.add(kempstonOption);
   joystickMode.add(new Option('Teclas cursor + espacio', 'KEYBOARD'));
   joystickModeLabel.appendChild(joystickMode);
   joystick.querySelector('h3').after(joystickModeLabel);

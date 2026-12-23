@@ -1,0 +1,79 @@
+name: Preview controls regression
+
+on:
+  push:
+    branches: [copilot/fuse-48k-consolidated]
+    paths:
+      - '.github/workflows/preview-controls.yml'
+      - 'tools/preview-netlify/fuse-browser.patch'
+      - 'tools/preview-netlify/touch-controls.js'
+      - 'tools/preview-netlify/controls-smoke.cjs'
+      - 'tools/preview-netlify/package.sh'
+      - 'tools/preview-netlify/README.txt'
+      - '.github/workflows/fuse-wasm-mainloop-experimental.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch selected revision
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          git remote set-url origin "https://github.com/${REPOSITORY}.git"
+
+      - name: Install browser test dependencies
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/fuse-playwright" --no-audit --no-fund --save-exact playwright@1.58.2
+          echo "NODE_PATH=$RUNNER_TEMP/fuse-playwright/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/fuse-playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Stage previously verified runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/preview-artifact"
+          gh run download 50338753435 -R "$REPOSITORY" -n zx-ospectrum-preview-0.1 -D "$RUNNER_TEMP/preview-artifact"
+          bash tools/preview-netlify/package.sh "$RUNNER_TEMP/preview-artifact/zx-ospectrum-preview-0.1.zip" "$RUNNER_TEMP/controls-preview"
+
+      - name: Test Cursor, Sinclair and action controls
+        env:
+          FUSE_SMOKE_ROOT: ${{ runner.temp }}/controls-preview
+          FUSE_SMOKE_URL: http://127.0.0.1:18767
+          FUSE_SMOKE_PORT: '18767'
+          FUSE_SMOKE_NO_SANDBOX: '1'
+        run: |
+          set -euo pipefail
+          node --check tools/preview-netlify/controls-smoke.cjs
+          python3 tools/fuse-smoke/serve.py > "$RUNNER_TEMP/controls-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          ready=false
+          for attempt in {1..20}; do
+            if ! ps -p "$SERVER_PID" > /dev/null; then
+              echo 'Control smoke server exited unexpectedly' >&2
+              exit 1
+            fi
+            if curl --fail --silent "$FUSE_SMOKE_URL/index.html" -o /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true || { echo 'Control smoke server did not become ready' >&2; exit 1; }
+          timeout 180s node tools/preview-netlify/controls-smoke.cjs

@@ -30,9 +30,12 @@ SPACE and PAUSA, above the touch joystick. ESC sends BREAK (CAPS SHIFT +
 SPACE). The four configurable action buttons form a diamond: JUMP, ACT 1,
 ACT 2 and FIRE. Each can map to a Spectrum keyboard key or the selected
 joystick mode; mappings are saved locally per model and game filename.
-The touch joystick offers Cursor, Sinclair 1, Sinclair 2 and native Kempston.
-Select the matching joystick type in the game. Kempston uses Fuse's actual
-Kempston port and is under experimental CI validation.
+The touch joystick offers Cursor, Sinclair 1 and Sinclair 2. Select the
+matching joystick type in the game. Native Kempston remains disabled pending
+resolution of a release-state failure.
+The standard controls smoke tests Cursor/Sinclair and keyboard-matrix input.
+The separate joystick-smoke.cjs retains the experimental Kempston port test;
+its release-state failure is not part of the standard regression gate.
 The approved interrupted white border remains pending: its exact reference
 was not available, so the original logo is displayed without a replacement.
 

@@ -5,7 +5,6 @@ on:
   push:
     branches: [feature/fuse-integration, copilot/fuse-48k-consolidated]
     paths:
-      - '.github/workflows/fuse-wasm-mainloop-experimental.yml'
       - 'index.html'
       - 'sw.js'
       - 'fuse-test/fuse-browser.js'
@@ -14,9 +13,6 @@ on:
       - 'tools/fuse-smoke/build_fuse_wasm.sh'
       - 'tools/fuse-smoke/app-smoke.cjs'
       - 'tools/fuse-smoke/app-128-smoke.cjs'
-      - 'tools/preview-netlify/fuse-browser.patch'
-      - 'tools/preview-netlify/touch-controls.js'
-      - 'tools/preview-netlify/joystick-smoke.cjs'
 
 permissions:
   contents: read
@@ -56,6 +52,7 @@ jobs:
           node --check tools/fuse-smoke/smoke.cjs
           node --check tools/fuse-smoke/app-smoke.cjs
           node --check tools/fuse-smoke/app-128-smoke.cjs
+          node --check tools/preview-netlify/controls-smoke.cjs
           node --check tools/preview-netlify/joystick-smoke.cjs
           node --check tools/preview-netlify/touch-controls.js
           node --check fuse-test/fuse-browser.js
@@ -286,7 +283,7 @@ jobs:
             sleep 1
           done
           test "$ready" = true || { echo 'Joystick smoke server did not become ready' >&2; exit 1; }
-          timeout 180s node tools/preview-netlify/joystick-smoke.cjs
+          timeout 180s node tools/preview-netlify/controls-smoke.cjs
 
       - name: Package verified local preview
         run: |
