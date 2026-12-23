@@ -32,14 +32,23 @@ async function exercise(browser, model) {
     assert.equal(await page.locator('.zx-nav-item').count(), 7, 'approved navigation icons');
     assert.equal(await page.locator('[data-action="JUMP"]').isVisible(), true,
       'action buttons remain visible on desktop');
-    await keyboardModel.selectOption('+2A');
-    assert.equal(await page.locator('.zx-keyboard-stage').getAttribute('data-model'), '+2A');
-    assert.equal(await page.locator('.zx-keyboard-stage .zx-vkey').count() >= 40, true,
-      '+2A visual keyboard has individual touch areas');
-    await keyboardModel.selectOption('+3');
-    assert.equal(await page.locator('.zx-keyboard-art').getAttribute('alt'),
-      'Referencia visual del ZX Spectrum +3 (referencia visual)');
-    assert.match(await page.locator('.zx-keyboard-note').textContent(), /solo se muestra la referencia/);
+    for (const layout of ['48', '128', '+2A', '+3']) {
+      await keyboardModel.selectOption(layout);
+      assert.equal(await page.locator('.zx-keyboard-stage').getAttribute('data-model'), layout);
+      assert.equal(await page.locator('.zx-keyboard-stage .zx-vkey').count() >= 40, true,
+        `${layout} keyboard has individual touch areas`);
+      await page.waitForFunction(() => {
+        const image = document.querySelector('.zx-keyboard-art');
+        return image.complete && image.naturalWidth > 0;
+      });
+      if (layout === '+3') {
+        assert.equal(await page.locator('.zx-keyboard-art').getAttribute('alt'),
+          'Referencia visual del ZX Spectrum +3 (referencia visual)');
+      }
+      if (layout.startsWith('+')) {
+        assert.match(await page.locator('.zx-keyboard-note').textContent(), /solo se muestra la referencia/);
+      }
+    }
     await keyboardModel.selectOption(model === 128 ? '128' : '48');
     await page.locator('#mode').selectOption('joystick');
     const selector = page.locator('#zx-joystick-type');
@@ -48,6 +57,7 @@ async function exercise(browser, model) {
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
     assert.equal(await selector.inputValue(), 'KEYBOARD', 'keyboard navigation must skip Kempston');
     if (model === 128) await page.locator('#model').selectOption({ index: 3 });
+    assert.equal(await keyboardModel.inputValue(), String(model), 'keyboard follows the selected emulated model');
     const rom = Buffer.alloc(model === 128 ? 32768 : 16384);
     // Continuously read the two ULA digit rows into RAM.
     rom.set([0xf3, 0x01, 0xfe, 0xf7, 0xed, 0x78, 0x32, 0x00, 0x90,
@@ -60,18 +70,21 @@ async function exercise(browser, model) {
       pointerId: id, pointerType: 'touch', bubbles: true
     });
 
+    await page.locator('.zx-keyboard-toggle').click();
+    assert.equal(await keyboardModel.isVisible(), true, 'keyboard toggle opens the layout selector');
     await pointer('.zx-keyboard-stage [data-key="1"]', 'pointerdown', 60);
     assert.equal((await row(3)) & 0x01, 0, `${model}K virtual key 1 pressed`);
     await pointer('.zx-keyboard-stage [data-key="1"]', 'pointerup', 60);
     assert.equal((await row(3)) & 0x01, 0x01, `${model}K virtual key 1 released`);
-    await page.locator('#zx-keyboard-model').selectOption('+2A');
+    await keyboardModel.selectOption('+2A');
     await pointer('.zx-keyboard-stage [data-key="CHORD-CAPS-1"]', 'pointerdown', 61);
     assert.equal((await row(0)) & 0x01, 0, 'modifier chord CAPS SHIFT pressed');
     assert.equal((await row(3)) & 0x01, 0, 'modifier chord 1 pressed');
     await pointer('.zx-keyboard-stage [data-key="CHORD-CAPS-1"]', 'pointerup', 61);
     assert.equal((await row(0)) & 0x01, 0x01, 'modifier chord CAPS SHIFT released');
     assert.equal((await row(3)) & 0x01, 0x01, 'modifier chord 1 released');
-    await page.locator('#zx-keyboard-model').selectOption(model === 128 ? '128' : '48');
+    await keyboardModel.selectOption(String(model));
+    await page.locator('.zx-keyboard-toggle').click();
 
     await page.locator('#zx-pause').click();
     const paused = await page.evaluate(() => Module.fuse48ScreenStats.frames);
@@ -139,14 +152,21 @@ async function exercise(browser, model) {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.locator('#mode').selectOption('joystick');
     await page.waitForFunction(() => document.getElementById('play').classList.contains('zx-show-touch-joystick'));
-    const mobile = await page.evaluate(() => ({
-      width: document.documentElement.clientWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      pad: document.querySelector('#joystickPanel .pad').getBoundingClientRect().width,
-      fire: document.querySelector('[data-action="FIRE"]').getBoundingClientRect().width
-    }));
+    const mobile = await page.evaluate(() => {
+      const pad = document.querySelector('#joystickPanel .pad').getBoundingClientRect();
+      const screen = document.querySelector('#play .screen').getBoundingClientRect();
+      const actions = document.querySelector('.zx-action-pad').getBoundingClientRect();
+      return {
+        width: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        pad: pad.width,
+        fire: document.querySelector('[data-action="FIRE"]').getBoundingClientRect().width,
+        positioned: pad.right <= screen.left && screen.right <= actions.left
+      };
+    });
     assert.equal(mobile.scrollWidth <= mobile.width, true, 'mobile layout must not overflow horizontally');
     assert.equal(mobile.pad > 0 && mobile.fire >= 40, true, 'mobile joystick and action targets are visible');
+    assert.equal(mobile.positioned, true, 'mobile joystick and action pad flank the screen');
     assert.deepEqual(errors, []);
     console.log(`${model}K: Cursor/Sinclair, arrows, actions, simultaneous input and release passed.`);
   } finally {
