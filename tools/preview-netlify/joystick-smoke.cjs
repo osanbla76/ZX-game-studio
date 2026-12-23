@@ -35,13 +35,13 @@ async function exerciseModel(browser, model) {
     await page.locator('#startEmulator').click();
     await page.waitForFunction(() => window.Module?.fuse48ScreenStats?.frames > 4);
     await page.locator('#mode').selectOption('joystick');
-    const firstFrame = await page.evaluate(() => Module.fuse48ScreenStats.frames);
     await page.locator('#zx-pause').click();
+    const pausedFrame = await page.evaluate(() => Module.fuse48ScreenStats.frames);
     await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(() => Module.fuse48ScreenStats.frames), firstFrame,
+    assert.equal(await page.evaluate(() => Module.fuse48ScreenStats.frames), pausedFrame,
       'PAUSA did not pause emulation');
     await page.locator('#zx-pause').click();
-    await page.waitForFunction(frame => Module.fuse48ScreenStats.frames > frame, firstFrame);
+    await page.waitForFunction(frame => Module.fuse48ScreenStats.frames > frame, pausedFrame);
 
     async function waitForPort(expected, label) {
       let actual = -1;
