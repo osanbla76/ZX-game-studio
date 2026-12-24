@@ -249,8 +249,8 @@ zx_browser_set_rom( char **setting, const char *path )
   *setting = strdup( path );
 }
 
-/* Hard-resets into the 48K (48) or 128K (128) model using ROMs already
-   written by the host to /roms. Must be called while paused. */
+/* Hard-resets into the selected model using ROMs already written by the host
+   to /roms. 2 and 3 identify the +2A and +3 respectively. Must be paused. */
 EMSCRIPTEN_KEEPALIVE int
 fuse_browser_select_machine( int model )
 {
@@ -264,6 +264,18 @@ fuse_browser_select_machine( int model )
     zx_browser_set_rom( &settings_current.rom_128_0, "/roms/128-0.rom" );
     zx_browser_set_rom( &settings_current.rom_128_1, "/roms/128-1.rom" );
     id = "128";
+  } else if( model == 2 ) {
+    zx_browser_set_rom( &settings_current.rom_plus2a_0, "/roms/plus2a-0.rom" );
+    zx_browser_set_rom( &settings_current.rom_plus2a_1, "/roms/plus2a-1.rom" );
+    zx_browser_set_rom( &settings_current.rom_plus2a_2, "/roms/plus2a-2.rom" );
+    zx_browser_set_rom( &settings_current.rom_plus2a_3, "/roms/plus2a-3.rom" );
+    id = "plus2a";
+  } else if( model == 3 ) {
+    zx_browser_set_rom( &settings_current.rom_plus3_0, "/roms/plus3-0.rom" );
+    zx_browser_set_rom( &settings_current.rom_plus3_1, "/roms/plus3-1.rom" );
+    zx_browser_set_rom( &settings_current.rom_plus3_2, "/roms/plus3-2.rom" );
+    zx_browser_set_rom( &settings_current.rom_plus3_3, "/roms/plus3-3.rom" );
+    id = "plus3";
   } else {
     return 1;
   }

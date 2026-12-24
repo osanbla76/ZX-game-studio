@@ -211,6 +211,32 @@ async function waitForMarker(page, marker) {
     }, null, { timeout: 60000 });
     check('tzxProgramOutput', true);
     await page.screenshot({ path: path.join(output, 'app-128-screenshot.png') });
+
+    check('machineSwitchRequiresPause',
+      await page.evaluate(() => Module._fuse_browser_select_machine(2)) === 2);
+    for (const [model, name, marker] of [[2, 'plus2a', 0x2a], [3, 'plus3', 0x3a]]) {
+      const state = await page.evaluate(({ model, name, marker }) => {
+        ZXMemory.pause();
+        for (let bank = 0; bank < 4; bank++) {
+          const rom = new Uint8Array(16384);
+          rom.set([0xc3, 0x00, 0x00]);
+          rom[0x2000] = marker + bank;
+          Module.FS.writeFile(`/roms/${name}-${bank}.rom`, rom);
+        }
+        const status = Module._fuse_browser_select_machine(model);
+        const romByte = ZXMemory.read(0x2000);
+        const banks = [0, 0x4000, 0x8000, 0xc000].map(address => ZXMemory.mappedRamBank(address));
+        ZXMemory.resume();
+        window.previousMachineStats = Module.fuse48ScreenStats;
+        return { status, romByte, banks };
+      }, { model, name, marker });
+      check(`${name}Selection`, state.status === 0 && state.romByte === marker &&
+        JSON.stringify(state.banks) === JSON.stringify([null, 5, 2, 0]));
+      await page.waitForFunction(() => Module.fuse48ScreenStats !== window.previousMachineStats, null, { timeout: 10000 });
+      const frame = await page.evaluate(() => Module.fuse48ScreenStats.frames);
+      await page.waitForFunction(previous => Module.fuse48ScreenStats.frames > previous, frame, { timeout: 10000 });
+    }
+
     check('noPageErrors', report.errors.length === 0);
     report.conclusion = 'passed';
   } catch (error) {
