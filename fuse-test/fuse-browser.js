@@ -278,7 +278,7 @@
     }
   });
 
-  gameInput.accept = '.tap,.tzx,.z80,.sna,.szx,.dsk';
+  gameInput.accept = '.tap,.tzx,.z80,.sna,.szx'; gameInput.parentElement.firstChild.textContent = gameInput.parentElement.firstChild.textContent.replace(', .dsk', '');
   tapeMode.addEventListener('change', () => {
     setStatus(tapeStatus, 'El modo se aplicará al seleccionar de nuevo una cinta.');
   });
@@ -303,10 +303,10 @@
       return;
     }
     const extension = file.name.toLowerCase().split('.').pop();
-    const kinds = { tap: 0, tzx: 1, sna: 2, z80: 3, szx: 4, dsk: 5 };
+    const kinds = { tap: 0, tzx: 1, sna: 2, z80: 3, szx: 4 };
     const kind = Object.hasOwn(kinds, extension) ? kinds[extension] : -1;
     if (kind < 0) {
-      setStatus(fileStatus, 'Formato no compatible. Usa TAP, TZX, Z80, SNA, SZX o DSK.');
+      setStatus(fileStatus, extension === 'dsk' ? 'La carga de discos DSK está deshabilitada hasta completar su verificación de seguridad.' : 'Formato no compatible. Usa TAP, TZX, Z80, SNA o SZX.');
       gameInput.value = '';
       return;
     }

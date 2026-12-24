@@ -114,10 +114,20 @@ async function main() {
           assert.equal(await page.locator('.zx-keyboard-stage').getAttribute('data-model'),
             model === 'plus2a' ? '+2A' : '+3');
           if (model === 'plus3') {
+            assert.equal((await page.locator('#game').getAttribute('accept')).includes('.dsk'), false);
             await page.locator('#game').setInputFiles({ name: 'plus3.dsk', mimeType: 'application/octet-stream', buffer: testDsk() });
-            await page.waitForFunction(() => /^(Cargado en Fuse:|No se pudo cargar)/.test(
-              document.querySelector('#fileStatus').textContent), null, { timeout: 30000 });
-            assert.equal(await page.locator('#fileStatus').textContent(), 'Cargado en Fuse: plus3.dsk');
+            assert.match(await page.locator('#fileStatus').textContent(), /DSK está deshabilitada/);
+            assert.equal(await page.evaluate(() => Module.FS.analyzePath('/disks/browser.dsk').exists), false);
+            const result = await page.evaluate(bytes => {
+              const pointer = Module._malloc(bytes.length);
+              if (!pointer) throw new Error('Unable to allocate disk buffer');
+              try {
+                Module.HEAPU8.set(bytes, pointer);
+                return Module._fuse_browser_load_buffer(pointer, bytes.length, 5, 0);
+              } finally { Module._free(pointer); }
+            }, Array.from(testDsk()));
+            assert.equal(result, 0, 'experimental DSK bridge accepts the synthetic disk');
+            assert.equal(await page.evaluate(() => Module.FS.analyzePath('/disks/browser.dsk').exists), true);
           }
           if (model === 'plus3' && mode === 3) {
             let dialogs = 0;
