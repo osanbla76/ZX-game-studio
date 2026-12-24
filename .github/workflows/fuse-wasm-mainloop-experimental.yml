@@ -10,7 +10,6 @@ on:
   push:
     branches: [feature/fuse-integration, copilot/fuse-48k-consolidated]
     paths:
-      - 'index.html'
       - 'sw.js'
       - 'fuse-test/fuse-browser.js'
       - 'tools/fuse-smoke/patch_fuse_emscripten.py'

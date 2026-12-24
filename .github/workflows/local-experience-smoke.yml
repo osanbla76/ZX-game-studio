@@ -1,0 +1,62 @@
+name: Anniversary local experience browser validation
+
+on:
+  push:
+    branches: [copilot/fuse-48k-consolidated]
+    paths:
+      - '.github/workflows/local-experience-smoke.yml'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'assets/branding/**'
+      - 'fuse-test/local-experience.js'
+      - 'tools/fuse-smoke/local-experience-smoke.cjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-experience:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Chromium test dependency
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/local-experience" --no-audit --no-fund --save-exact playwright@1.58.2
+          echo "NODE_PATH=$RUNNER_TEMP/local-experience/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/local-experience/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Check JavaScript and manifest
+        run: |
+          set -euo pipefail
+          node --check fuse-test/local-experience.js
+          node --check tools/fuse-smoke/local-experience-smoke.cjs
+          python3 -m json.tool manifest.webmanifest >/dev/null
+
+      - name: Run focused browser checks without rebuilding Fuse
+        env:
+          FUSE_SMOKE_ROOT: ${{ github.workspace }}
+          FUSE_SMOKE_URL: http://127.0.0.1:18768
+          FUSE_SMOKE_PORT: '18768'
+        run: |
+          set -euo pipefail
+          python3 tools/fuse-smoke/serve.py > "$RUNNER_TEMP/local-experience-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          ready=false
+          for attempt in {1..30}; do
+            if ! ps -p "$SERVER_PID" >/dev/null; then
+              cat "$RUNNER_TEMP/local-experience-server.log"
+              exit 1
+            fi
+            if curl --fail --silent "$FUSE_SMOKE_URL/index.html" -o /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true || { echo 'Local experience test server did not start' >&2; exit 1; }
+          timeout 180s node tools/fuse-smoke/local-experience-smoke.cjs
