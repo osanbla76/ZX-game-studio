@@ -254,19 +254,8 @@ jobs:
           FUSE_SMOKE_NO_SANDBOX: '1'
         run: |
           set -euo pipefail
-          cp -a "$RUNNER_TEMP/zx-ospectrum-preview-0.1" "$FUSE_SMOKE_ROOT"
-          patch --batch --forward -d "$FUSE_SMOKE_ROOT" -p1 < tools/preview-netlify/fuse-browser.patch
-          cp tools/preview-netlify/touch-controls.js "$FUSE_SMOKE_ROOT/"
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          index = Path(os.environ["FUSE_SMOKE_ROOT"]) / "index.html"
-          source = index.read_text()
-          anchor = '<script src="./fuse-test/fuse-browser.js"></script>'
-          if source.count(anchor) != 1:
-              raise SystemExit("Unexpected preview adapter")
-          index.write_text(source.replace(anchor, anchor + '<script src="./touch-controls.js"></script>'))
-          PY
+          bash tools/fuse-smoke/stage-controls.sh \
+            "$RUNNER_TEMP/zx-ospectrum-preview-0.1" "$FUSE_SMOKE_ROOT"
           python3 tools/fuse-smoke/serve.py > fuse-joystick-server.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID"' EXIT

@@ -10,6 +10,7 @@ on:
       - 'tools/preview-netlify/virtual-keyboards.js'
       - 'tools/preview-netlify/controls-smoke.cjs'
       - 'tools/preview-netlify/package.sh'
+      - 'tools/fuse-smoke/stage-controls.sh'
       - 'tools/preview-netlify/README.txt'
       - 'tools/preview-netlify/sw.js'
       - 'assets/**'
@@ -55,12 +56,16 @@ jobs:
           bash tools/preview-netlify/package.sh "$RUNNER_TEMP/preview-artifact/zx-ospectrum-preview-0.1.zip" "$RUNNER_TEMP/controls-preview"
           cmp tools/preview-netlify/touch-controls.js "$RUNNER_TEMP/controls-preview/touch-controls.js"
           cmp tools/preview-netlify/virtual-keyboards.js "$RUNNER_TEMP/controls-preview/virtual-keyboards.js"
+          mkdir "$RUNNER_TEMP/controls-source"
+          unzip -q "$RUNNER_TEMP/preview-artifact/zx-ospectrum-preview-0.1.zip" -d "$RUNNER_TEMP/controls-source"
+          bash tools/fuse-smoke/stage-controls.sh "$RUNNER_TEMP/controls-source" "$RUNNER_TEMP/controls-smoke"
+          cmp "$RUNNER_TEMP/controls-preview/fuse-test/fuse-browser.js" "$RUNNER_TEMP/controls-smoke/fuse-test/fuse-browser.js"
           git rev-parse HEAD
           sha256sum "$RUNNER_TEMP/preview-artifact/zx-ospectrum-preview-0.1.zip" "$RUNNER_TEMP/controls-preview/touch-controls.js"
 
       - name: Test Cursor, Sinclair and action controls
         env:
-          FUSE_SMOKE_ROOT: ${{ runner.temp }}/controls-preview
+          FUSE_SMOKE_ROOT: ${{ runner.temp }}/controls-smoke
           FUSE_SMOKE_URL: http://127.0.0.1:18767
           FUSE_SMOKE_PORT: '18767'
           FUSE_SMOKE_NO_SANDBOX: '1'
