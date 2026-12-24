@@ -127,7 +127,7 @@ def patch_main_loop(root: Path) -> None:
     source = replace_once(
         source,
         '#include "z80/z80.h"\n',
-        '#include "z80/z80.h"\n#include "periph.h"\n#include "peripherals/joystick.h"\n#include "snapshot.h"\n#include "tape.h"\n',
+        '#include "z80/z80.h"\n#include "periph.h"\n#include "peripherals/joystick.h"\n#include "snapshot.h"\n#include "tape.h"\n#include "machines/specplus3.h"\n',
         "Fuse browser loader headers",
     )
     source = replace_once(
@@ -312,8 +312,26 @@ fuse_browser_load_buffer( unsigned char *buffer, size_t length, int kind,
   int error;
   libspectrum_id_t type;
   if( !buffer || !length || length > 16 * 1024 * 1024 ||
-      kind < 0 || kind > 4 || ( fast_tape != 0 && fast_tape != 1 ) )
+      kind < 0 || kind > 5 || ( fast_tape != 0 && fast_tape != 1 ) )
     return zx_browser_last_load_result = 1;
+
+  if( kind == 5 ) {
+    if( !machine_current ||
+        ( strcmp( machine_current->id, "plus2a" ) &&
+          strcmp( machine_current->id, "plus3" ) ) )
+      return zx_browser_last_load_result = 2;
+    EM_ASM({
+      if( !Module.FS.analyzePath("/disks").exists )
+        Module.FS.mkdir("/disks");
+      Module.FS.writeFile("/disks/browser.dsk",
+                          HEAPU8.slice($0, $0 + $1));
+    }, buffer, length);
+    error = specplus3_disk_insert( SPECPLUS3_DRIVE_A,
+                                   "/disks/browser.dsk", 1 );
+    zx_browser_last_load_result = error;
+    if( !error ) zx_browser_file_loads++;
+    return error;
+  }
 
   if( kind < 2 ) {
     /* Stop with the old settings so Fuse restores its sound/timer state. */

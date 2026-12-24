@@ -303,10 +303,10 @@
       return;
     }
     const extension = file.name.toLowerCase().split('.').pop();
-    const kinds = { tap: 0, tzx: 1, sna: 2, z80: 3, szx: 4 };
+    const kinds = { tap: 0, tzx: 1, sna: 2, z80: 3, szx: 4, dsk: 5 };
     const kind = Object.hasOwn(kinds, extension) ? kinds[extension] : -1;
     if (kind < 0) {
-      setStatus(fileStatus, 'Formato no compatible. Usa TAP, TZX, Z80, SNA o SZX.');
+      setStatus(fileStatus, 'Formato no compatible. Usa TAP, TZX, Z80, SNA, SZX o DSK.');
       gameInput.value = '';
       return;
     }

@@ -33,6 +33,34 @@ function testRom(mode, marker) {
   return rom;
 }
 
+function testDsk() {
+  const trackSize = 256 + 9 * 512;
+  const disk = Buffer.alloc(256 + trackSize);
+  disk.write('MV - CPCEMU Disk-File\r\nDisk-Info\r\n', 0, 'ascii');
+  disk[0x30] = 40;
+  disk[0x31] = 1;
+  disk.writeUInt16LE(trackSize, 0x32);
+  const track = disk.subarray(256, 256 + trackSize);
+  track.write('Track-Info\r\n', 0, 'ascii');
+  track[0x10] = 0;
+  track[0x11] = 0;
+  track[0x12] = 2;
+  track[0x13] = 2;
+  track[0x14] = 2;
+  track[0x15] = 9;
+  track[0x16] = 0x52;
+  track[0x17] = 0xe5;
+  for (let sector = 0; sector < 9; sector++) {
+    const info = 0x18 + sector * 8;
+    track[info] = 0;
+    track[info + 1] = 0;
+    track[info + 2] = sector + 1;
+    track[info + 3] = 2;
+  }
+  track.fill(0xe5, 256);
+  return disk;
+}
+
 async function waitForPaging(page, mode, marker) {
   const expected = [[0, 1, 2, 3], [4, 5, 6, 7], [4, 5, 6, 3], [4, 7, 6, 3]][mode];
   await page.waitForFunction(({ expected, marker }) => {
@@ -84,6 +112,10 @@ async function main() {
           await waitForPaging(page, mode, marker);
           assert.equal(await page.locator('.zx-keyboard-stage').getAttribute('data-model'),
             model === 'plus2a' ? '+2A' : '+3');
+          if (model === 'plus3') {
+            await page.locator('#game').setInputFiles({ name: 'plus3.dsk', mimeType: 'application/octet-stream', buffer: testDsk() });
+            await page.waitForFunction(() => document.querySelector('#fileStatus').textContent === 'Cargado en Fuse: plus3.dsk', null, { timeout: 30000 });
+          }
           if (model === 'plus3' && mode === 3) {
             let dialogs = 0;
             page.on('dialog', dialog => ++dialogs === 1 ? dialog.dismiss() : dialog.accept());
