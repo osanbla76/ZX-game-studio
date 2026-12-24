@@ -19,14 +19,6 @@
   document.getElementById('game').parentElement.classList.add('zx-game-label');
   document.querySelector('.toolbar').classList.add('zx-toolbar');
 
-  for (const option of model.options) {
-    if (/\+2A|\+3/.test(option.textContent)) {
-      option.disabled = true;
-      option.hidden = true;
-    }
-  }
-  model.selectedIndex = 2;
-
   const controlDeck = document.createElement('div');
   controlDeck.className = 'zx-control-deck';
   const keypad = document.createElement('div');
