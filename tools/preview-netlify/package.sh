@@ -73,6 +73,7 @@ PY
 
 mkdir "$output"
 unzip -q "$source_zip" -d "$output"
+cp "$overlay/../../fuse-test/fuse-browser.js" "$output/fuse-test/fuse-browser.js"
 patch --batch --forward -d "$output" -p1 < "$overlay/fuse-browser.patch"
 cp "$overlay/_headers" "$overlay/sw.js" "$overlay/README.txt" \
   "$overlay/touch-controls.js" "$overlay/virtual-keyboards.js" "$output/"

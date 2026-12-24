@@ -249,6 +249,12 @@ zx_browser_set_rom( char **setting, const char *path )
   *setting = strdup( path );
 }
 
+EMSCRIPTEN_KEEPALIVE int
+fuse_browser_machine_capabilities( void )
+{
+  return 3;
+}
+
 /* Hard-resets into the selected model using ROMs already written by the host
    to /roms. 2 and 3 identify the +2A and +3 respectively. Must be paused. */
 EMSCRIPTEN_KEEPALIVE int
@@ -544,7 +550,7 @@ def patch_web_package(root: Path) -> None:
         "fuse_LDFLAGS += --preload-file emscripten-data@/",
         """fuse_LDFLAGS += --preload-file emscripten-data@/
 fuse_LDFLAGS += -sEXPORTED_RUNTIME_METHODS=callMain,FS,HEAPU8
-fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_kempston,_fuse_browser_tape_state,_fuse_browser_load_buffer,_fuse_browser_pause,_fuse_browser_memory_read,_fuse_browser_memory_bank,_fuse_browser_memory_write,_fuse_browser_select_machine,_fuse_browser_save_snapshot""",
+fuse_LDFLAGS += -sEXPORTED_FUNCTIONS=_main,_malloc,_free,_fuse_browser_key_press,_fuse_browser_key_release,_fuse_browser_release_all_keys,_fuse_browser_keyboard_row,_fuse_browser_kempston,_fuse_browser_tape_state,_fuse_browser_load_buffer,_fuse_browser_pause,_fuse_browser_memory_read,_fuse_browser_memory_bank,_fuse_browser_memory_write,_fuse_browser_select_machine,_fuse_browser_machine_capabilities,_fuse_browser_save_snapshot""",
         "Fuse runtime and browser bridge linker exports",
     )
     path.write_text(source)

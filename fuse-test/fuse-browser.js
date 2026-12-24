@@ -42,6 +42,10 @@
 
   const gameInput = document.getElementById('game');
   const modelSelect = document.getElementById('model');
+  for (const index of [0, 1]) {
+    modelSelect.options[index].disabled = true;
+    modelSelect.options[index].hidden = true;
+  }
   const inputStatus = document.getElementById('inputStatus');
   const fileStatus = document.getElementById('fileStatus');
   const tapeLabel = document.createElement('label');
@@ -198,19 +202,26 @@
   }
 
   function selectedModel() {
-    return modelSelect.selectedIndex === 3 ? '128' : '48';
+    return ['plus2a', 'plus3', '48', '128'][modelSelect.selectedIndex];
   }
+
+  const modelNames = { '48': '48K', '128': '128K', plus2a: '+2A', plus3: '+3' };
+  const modelIndex = model => ({ plus2a: 0, plus3: 1, '48': 2, '128': 3 })[model];
+  const modelRomSize = model => model === '48' ? 16384 : model === '128' ? 32768 : 65536;
+  const modelRomPaths = model => model === '48' ? ['/roms/48.rom'] :
+    Array.from({ length: modelRomSize(model) / 16384 }, (_, i) => `/roms/${model}-${i}.rom`);
 
   function updateRomPrompt() {
     const model = selectedModel();
-    const size = model === '128' ? '32.768' : '16.384';
-    const detail = model === '128' ? ' (ROM 0 seguida de ROM 1)' : '';
-    screenPrompt.setAttribute('aria-label', `Iniciar Spectrum ${model}K`);
-    canvas.setAttribute('aria-label', `Pantalla emulada ZX Spectrum ${model}K`);
-    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
-    romLabel.firstChild.textContent = `ROM Spectrum ${model}K (${size} bytes${detail}) `;
-    romInput.setAttribute('aria-label', `Seleccionar ROM local Spectrum ${model}K`);
-    startButton.textContent = `Iniciar Spectrum ${model}K`;
+    const name = modelNames[model];
+    const size = modelRomSize(model);
+    const detail = size > 16384 ? ` (ROM 0 a ROM ${size / 16384 - 1}, en orden)` : '';
+    screenPrompt.setAttribute('aria-label', `Iniciar Spectrum ${name}`);
+    canvas.setAttribute('aria-label', `Pantalla emulada ZX Spectrum ${name}`);
+    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${name} obtenida legalmente. El archivo permanece en este dispositivo.`;
+    romLabel.firstChild.textContent = `ROM Spectrum ${name} (${size} bytes${detail}) `;
+    romInput.setAttribute('aria-label', `Seleccionar ROM local Spectrum ${name}`);
+    startButton.textContent = `Iniciar Spectrum ${name}`;
   }
 
   romInput.addEventListener('change', async () => {
@@ -220,13 +231,13 @@
     romBytes = null;
     updateStartButton();
     if (!file) {
-      setStatus(romStatus, `Selecciona una ROM Spectrum ${model}K local para iniciar.`);
+      setStatus(romStatus, `Selecciona una ROM Spectrum ${modelNames[model]} local para iniciar.`);
       updateStartButton();
       return;
     }
-    const expectedSize = model === '128' ? 32768 : 16384;
+    const expectedSize = modelRomSize(model);
     if (!file.name.toLowerCase().endsWith('.rom') || file.size !== expectedSize) {
-      setStatus(romStatus, `La ROM ${model}K debe ser un archivo .rom de ${expectedSize} bytes.`);
+      setStatus(romStatus, `La ROM ${modelNames[model]} debe ser un archivo .rom de ${expectedSize} bytes.`);
       updateStartButton();
       return;
     }
@@ -234,7 +245,7 @@
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (sequence !== romSequence) return;
       romBytes = bytes;
-      setStatus(romStatus, `ROM ${model}K lista (${file.size} bytes). Se conserva solo en este navegador.`);
+      setStatus(romStatus, `ROM ${modelNames[model]} lista (${file.size} bytes). Se conserva solo en este navegador.`);
     } catch (error) {
       if (sequence !== romSequence) return;
       romBytes = null;
@@ -249,12 +260,12 @@
     try {
       if (!Module.FS.analyzePath('/roms').exists) Module.FS.mkdir('/roms');
       activeModel = selectedModel();
-      const romPaths = activeModel === '128' ? ['/roms/128-0.rom', '/roms/128-1.rom'] : ['/roms/48.rom'];
+      const romPaths = modelRomPaths(activeModel);
       romPaths.forEach((path, i) => Module.FS.writeFile(path, romBytes.subarray(i * 16384, (i + 1) * 16384)));
       Module.zxRomPaths = romPaths;
-      const args = activeModel === '128'
-        ? ['--machine', '128', '--rom-128-0', romPaths[0], '--rom-128-1', romPaths[1]]
-        : ['--machine', '48', '--rom-48', romPaths[0]];
+      const args = ['--machine', activeModel];
+      romPaths.forEach((path, i) => args.push(
+        `--rom-${activeModel}${activeModel === '48' ? '' : `-${i}`}`, path));
       Module.callMain([...args, '--no-autosave-settings']);
       emulatorStarted = true;
       romBytes = null;
@@ -351,11 +362,10 @@
 
   modelSelect.selectedIndex = 2;
   modelSelect.addEventListener('change', event => {
-    if (emulatorStarted || ![2, 3].includes(event.target.selectedIndex)) {
-      event.target.selectedIndex = activeModel === '128' ? 3 : 2;
-      setStatus(inputStatus, emulatorStarted
-        ? 'Para cambiar de modelo, vuelve a cargar la página.'
-        : 'Esta compilación admite Spectrum 48K y 128K.');
+    if (emulatorStarted || event.target.selectedOptions[0]?.disabled) {
+      event.target.selectedIndex = modelIndex(activeModel);
+      setStatus(inputStatus, emulatorStarted ? 'Para cambiar de modelo, vuelve a cargar la página.'
+        : 'El modelo seleccionado no está disponible en este runtime.');
       return;
     }
     ++romSequence;
@@ -423,7 +433,13 @@
     printErr: text => setStatus(inputStatus, String(text)),
     onRuntimeInitialized() {
       runtimeReady = true;
-      setStatus(inputStatus, `Fuse listo. Selecciona tu ROM local de ${selectedModel()}K para iniciar.`);
+      const capabilities = typeof Module._fuse_browser_machine_capabilities === 'function'
+        ? Module._fuse_browser_machine_capabilities() : 0;
+      for (const [index, flag] of [[0, 1], [1, 2]]) {
+        modelSelect.options[index].disabled = !(capabilities & flag);
+        modelSelect.options[index].hidden = !(capabilities & flag);
+      }
+      setStatus(inputStatus, `Fuse listo. Selecciona tu ROM local de ${modelNames[selectedModel()]} para iniciar.`);
       updateStartButton();
     }
   };

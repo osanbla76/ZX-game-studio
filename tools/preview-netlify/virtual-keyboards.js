@@ -253,11 +253,12 @@
       }
       keyboardStage.appendChild(keyRow);
     }
+    const referenceOnly = layout.visualOnly && model.selectedIndex >= 2;
     keyboardNote.textContent = standard
       ? 'QWERTY: mantén pulsadas CAPS SHIFT o SYMBOL SHIFT junto a otra tecla para las combinaciones Spectrum.' +
-        (layout.visualOnly ? ' +2A/+3 siguen siendo referencias visuales; no cambia el modelo emulado.' : '')
-      : layout.visualOnly
-      ? `${layout.label}: solo se muestra la referencia y el teclado virtual; la emulación de este modelo aún no está disponible. RESET no es una tecla de la matriz.`
+        (referenceOnly ? ' +2A/+3 siguen siendo referencias visuales; no cambia el modelo emulado.' : '')
+      : referenceOnly
+      ? `${layout.label}: solo se muestra la referencia y el teclado virtual; selecciona el modelo para emularlo cuando el runtime lo admita. RESET no es una tecla de la matriz.`
       : `${layout.label}: cada zona táctil envía su tecla a la matriz del Fuse emulado. Mantén pulsadas varias zonas para usar modificadores.`;
     updateKeyboardWidth();
   }
@@ -289,6 +290,8 @@
   });
   keyboardModel.addEventListener('change', () => renderKeyboard(keyboardModel.value));
   model.addEventListener('change', () => {
+    if (model.selectedIndex === 0) keyboardModel.value = '+2A';
+    if (model.selectedIndex === 1) keyboardModel.value = '+3';
     if (model.selectedIndex === 2) keyboardModel.value = '48';
     if (model.selectedIndex === 3) keyboardModel.value = '128';
     renderKeyboard(keyboardModel.value);
@@ -361,7 +364,7 @@
   aboutParagraphs[0].textContent =
     'Esta vista conserva el editor Sinclair BASIC con carga y guardado de texto. La emulación verificada cubre Spectrum 48K y 128K.';
   aboutParagraphs[1].innerHTML =
-    '<strong>Pendiente:</strong> +2A/+3 se muestran solo como referencias de teclado; Kempston permanece deshabilitado; Safari en iPhone no está verificado. Se conserva el logo original y el borde blanco interrumpido queda pendiente de su referencia exacta.';
+    '<strong>Pendiente:</strong> Kempston permanece deshabilitado; Safari en iPhone no está verificado. Se conserva el logo original y el borde blanco interrumpido queda pendiente de su referencia exacta.';
 
   const quickActions = [
     ['Sonido', 'icono sonido.png', 'pending'],

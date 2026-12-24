@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'oscar-zx-';
-const CACHE = 'oscar-zx-v12-transparent-logo-joystick';
+const CACHE = 'oscar-zx-v13-plus-models';
 const ASSETS = [
   './', './index.html', './fuse-test/fuse-browser.js', './manifest.webmanifest',
   './assets/branding/logo-transparent.png',

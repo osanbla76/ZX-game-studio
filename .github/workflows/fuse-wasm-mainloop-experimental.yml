@@ -2,6 +2,11 @@ name: Fuse WebAssembly nonblocking main loop experiment
 
 on:
   workflow_dispatch:
+    inputs:
+      validation_only:
+        description: Run tests without creating a preview package
+        type: boolean
+        default: false
   push:
     branches: [feature/fuse-integration, copilot/fuse-48k-consolidated]
     paths:
@@ -13,6 +18,7 @@ on:
       - 'tools/fuse-smoke/build_fuse_wasm.sh'
       - 'tools/fuse-smoke/app-smoke.cjs'
       - 'tools/fuse-smoke/app-128-smoke.cjs'
+      - 'tools/fuse-smoke/app-plus-smoke.cjs'
 
 permissions:
   contents: read
@@ -52,6 +58,7 @@ jobs:
           node --check tools/fuse-smoke/smoke.cjs
           node --check tools/fuse-smoke/app-smoke.cjs
           node --check tools/fuse-smoke/app-128-smoke.cjs
+          node --check tools/fuse-smoke/app-plus-smoke.cjs
           node --check tools/preview-netlify/controls-smoke.cjs
           node --check tools/preview-netlify/joystick-smoke.cjs
           node --check tools/preview-netlify/touch-controls.js
@@ -273,8 +280,10 @@ jobs:
           done
           test "$ready" = true || { echo 'Joystick smoke server did not become ready' >&2; exit 1; }
           timeout 180s node tools/preview-netlify/controls-smoke.cjs
+          timeout 240s node tools/fuse-smoke/app-plus-smoke.cjs
 
       - name: Package verified local preview
+        if: ${{ !inputs.validation_only && !contains(github.event.head_commit.message, '[no package]') }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -313,6 +322,7 @@ jobs:
           PY
 
       - name: Upload verified local preview
+        if: ${{ !inputs.validation_only && !contains(github.event.head_commit.message, '[no package]') }}
         uses: actions/upload-artifact@v4
         with:
           name: zx-ospectrum-preview-0.1

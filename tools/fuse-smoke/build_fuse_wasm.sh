@@ -70,7 +70,8 @@ for symbol in ("callMain", "FS", "HEAPU8", "_malloc", "_free",
                "_fuse_browser_tape_state", "_fuse_browser_load_buffer",
                "_fuse_browser_pause", "_fuse_browser_memory_read",
                "_fuse_browser_memory_bank", "_fuse_browser_memory_write",
-               "_fuse_browser_select_machine", "_fuse_browser_save_snapshot"):
+               "_fuse_browser_select_machine", "_fuse_browser_machine_capabilities",
+               "_fuse_browser_save_snapshot"):
     if symbol not in metadata:
         raise SystemExit(f"Emscripten runtime does not export {symbol}")
 manifest = {

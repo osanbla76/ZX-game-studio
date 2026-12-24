@@ -6,12 +6,12 @@
 +  const startupBlockMessage = fileProtocol ? fileProtocolMessage :
 +    !globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined'
 +      ? 'Fuse necesita SharedArrayBuffer y aislamiento de origen. Comprueba los encabezados HTTPS y la compatibilidad de este navegador.' : '';
-@@ -65,0 +71,2 @@
+@@ -69,0 +75,2 @@
 +  let pendingModel = null;
 +  const romStore = {};
-@@ -75,0 +83 @@
+@@ -79,0 +87 @@
 +    ESC: [0x101, 0x20],
-@@ -83,0 +92,7 @@
+@@ -87,0 +96,7 @@
 +  const joystickBindings = {
 +    CURSOR: { L: '5', R: '8', U: '7', D: '6', F: '0' },
 +    SINCLAIR1: { L: '6', R: '7', U: '9', D: '8', F: '0' },
@@ -19,13 +19,13 @@
 +    KEYBOARD: { L: '5', R: '8', U: '7', D: '6', F: ' ' }
 +  };
 +
-@@ -88,0 +104,5 @@
+@@ -92,0 +108,5 @@
 +    if (code >= 0x200 && code <= 0x204) {
 +      const result = window.Module._fuse_browser_kempston(code - 0x200, method === 'fuse_browser_key_press' ? 1 : 0);
 +      if (result) throw new Error(`Fuse rechazó la entrada Kempston (código ${result}).`);
 +      return;
 +    }
-@@ -92,0 +113,11 @@
+@@ -96,0 +117,11 @@
 +  function enableKempston() {
 +    if (!emulatorStarted || document.getElementById('zx-joystick-type')?.value !== 'KEMPSTON') return true;
 +    const fn = window.Module?._fuse_browser_kempston;
@@ -37,7 +37,7 @@
 +    return true;
 +  }
 +
-@@ -95,0 +127,24 @@
+@@ -99,0 +131,24 @@
 +    const chord = /^CHORD-(CAPS|SYMBOL)-(SPACE|CAPS|SYMBOL|[A-Z0-9])$/.exec(key);
 +    if (chord) return [chord[1] === 'CAPS' ? 0x101 : 0x102,
 +      ({ SPACE: 0x20, CAPS: 0x101, SYMBOL: 0x102 }[chord[2]] || chord[2].toLowerCase().charCodeAt(0))];
@@ -62,7 +62,7 @@
 +      if (joystick[1] === 'KEYBOARD' && joystick[2] !== 'F') codes.unshift(0x101);
 +      return codes;
 +    }
-@@ -120,4 +175,11 @@
+@@ -124,4 +179,11 @@
 -    if (event.code === 'ArrowLeft') return [0x101, 0x35];
 -    if (event.code === 'ArrowDown') return [0x101, 0x36];
 -    if (event.code === 'ArrowUp') return [0x101, 0x37];
@@ -78,10 +78,10 @@
 +        ArrowUp: [0x101, 0x37], ArrowRight: [0x101, 0x38]
 +      })[event.code];
 +    }
-@@ -129 +191 @@
+@@ -133 +195 @@
 -    if (event.code === 'Escape') return [0x101, 0x31];
 +    if (event.code === 'Escape') return [0x101, 0x20];
-@@ -163,0 +226,10 @@
+@@ -167,0 +230,10 @@
 +  document.addEventListener('change', event => {
 +    if (event.target.id !== 'zx-joystick-type') return;
 +    for (const [pointerId, held] of pointerKeys) {
@@ -92,9 +92,9 @@
 +    }
 +    enableKempston();
 +  });
-@@ -179,0 +252 @@
+@@ -183,0 +256 @@
 +    if (codes.some(code => code >= 0x200 && code <= 0x204) && !enableKempston()) return;
-@@ -181 +254,6 @@
+@@ -185 +258,6 @@
 -    button.setPointerCapture(event.pointerId);
 +    try {
 +      button.setPointerCapture(event.pointerId);
@@ -102,31 +102,28 @@
 +      // Synthetic pointer events and some embedded browsers may not expose
 +      // pointer capture; the matrix press/release is still valid.
 +    }
-@@ -193,2 +271,2 @@
+@@ -197,2 +275,2 @@
 -  document.addEventListener('pointerup', releasePointer);
 -  document.addEventListener('pointercancel', releasePointer);
 +  window.addEventListener('pointerup', releasePointer, true);
 +  window.addEventListener('pointercancel', releasePointer, true);
-@@ -210 +288,2 @@
--    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
+@@ -221 +299,2 @@
+-    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${name} obtenida legalmente. El archivo permanece en este dispositivo.`;
 +    promptText.textContent = startupBlockMessage ||
-+      `Para iniciar, selecciona una ROM Spectrum ${model}K obtenida legalmente. El archivo permanece en este dispositivo.`;
-@@ -237,0 +317,6 @@
++      `Para iniciar, selecciona una ROM Spectrum ${name} obtenida legalmente. El archivo permanece en este dispositivo.`;
+@@ -248,0 +328,6 @@
 +      if (emulatorStarted && pendingModel === model) {
 +        romStore[model] = bytes;
 +        romBytes = null;
 +        romInput.value = '';
 +        switchModel(model);
 +      }
-@@ -259,0 +345,2 @@
+@@ -270,0 +356,2 @@
 +      enableKempston();
 +      romStore[activeModel] = romBytes;
-@@ -320,0 +408 @@
+@@ -331,0 +419 @@
 +        enableKempston();
-@@ -351,0 +440,65 @@
-+  const modelIndex = model => (model === '128' ? 3 : 2);
-+  const modelRomSize = model => (model === '128' ? 32768 : 16384);
-+
+@@ -362,0 +451,63 @@
 +  function clearScreen() {
 +    const context = canvas.getContext('2d');
 +    if (context) context.clearRect(0, 0, canvas.width, canvas.height);
@@ -166,11 +163,12 @@
 +      releaseAllKeys();
 +      if (Module._fuse_browser_pause(1)) throw new Error('Fuse no pudo pausar.');
 +      paused = true;
-+      const romPaths = model === '128' ? ['/roms/128-0.rom', '/roms/128-1.rom'] : ['/roms/48.rom'];
++      const romPaths = modelRomPaths(model);
 +      romPaths.forEach((path, i) => Module.FS.writeFile(path, romStore[model].subarray(i * 16384, (i + 1) * 16384)));
 +      Module.zxRomPaths = romPaths;
 +      Module.fuse48RomInfo = null;
-+      const result = Module._fuse_browser_select_machine(Number(model));
++      const machineCode = { plus2a: 2, plus3: 3, '48': 48, '128': 128 }[model];
++      const result = Module._fuse_browser_select_machine(machineCode);
 +      if (result) throw new Error(`código ${result}`);
 +      activeModel = model;
 +      enableKempston();
@@ -178,28 +176,27 @@
 +      modelSelect.selectedIndex = modelIndex(model);
 +      updateRomPrompt();
 +      screenPrompt.classList.add('hidden');
-+      canvas.setAttribute('aria-label', `Pantalla emulada ZX Spectrum ${model}K`);
++      canvas.setAttribute('aria-label', `Pantalla emulada ZX Spectrum ${modelNames[model]}`);
 +      if (Module._fuse_browser_pause(0)) throw new Error('Fuse no pudo reanudar.');
 +      paused = false;
-+      setStatus(inputStatus, `Spectrum ${model}K iniciado sin recargar la página.`);
++      setStatus(inputStatus, `Spectrum ${modelNames[model]} iniciado sin recargar la página.`);
 +    } catch (error) {
 +      pendingModel = null;
-+      showScreenMessage(`No se pudo cambiar a ${model}K: ${error.message}. Recarga la página para recuperar el emulador.`);
++      showScreenMessage(`No se pudo cambiar a ${modelNames[model]}: ${error.message}. Recarga la página para recuperar el emulador.`);
 +      setStatus(inputStatus, `Error al cambiar de modelo: ${error.message}`);
 +    }
 +  }
 +
-@@ -354,5 +507,45 @@
--    if (emulatorStarted || ![2, 3].includes(event.target.selectedIndex)) {
--      event.target.selectedIndex = activeModel === '128' ? 3 : 2;
--      setStatus(inputStatus, emulatorStarted
--        ? 'Para cambiar de modelo, vuelve a cargar la página.'
--        : 'Esta compilación admite Spectrum 48K y 128K.');
+@@ -365,4 +516,45 @@
+-    if (emulatorStarted || event.target.selectedOptions[0]?.disabled) {
+-      event.target.selectedIndex = modelIndex(activeModel);
+-      setStatus(inputStatus, emulatorStarted ? 'Para cambiar de modelo, vuelve a cargar la página.'
+-        : 'El modelo seleccionado no está disponible en este runtime.');
 +    const index = event.target.selectedIndex;
-+    const target = index === 3 ? '128' : '48';
-+    if (![2, 3].includes(index)) {
++    const target = selectedModel();
++    if (event.target.selectedOptions[0]?.disabled) {
 +      event.target.selectedIndex = modelIndex(pendingModel || activeModel);
-+      setStatus(inputStatus, 'ZX Spectrum +2A y +3 aún no están disponibles en esta versión (solo 48K y 128K están verificados). No se ha cambiado de modelo.');
++      setStatus(inputStatus, 'El modelo seleccionado no está disponible en este runtime.');
 +      return;
 +    }
 +    if (emulatorStarted) {
@@ -211,7 +208,7 @@
 +        if (!Module._fuse_browser_pause(0)) paused = false;
 +        return;
 +      }
-+      const label = `Spectrum ${target}K`;
++      const label = `Spectrum ${modelNames[target]}`;
 +      try {
 +        if (confirm(`Hay un programa en ejecución. ¿Guardar el estado actual (snapshot .szx) antes de cambiar a ${label}?\n\nAceptar: guardar y cambiar. Cancelar: más opciones.`)) {
 +          releaseAllKeys();
@@ -237,10 +234,10 @@
 +        paused = true;
 +        romInput.value = '';
 +        updateRomPrompt();
-+        showScreenMessage(`ROM Spectrum ${target}K no disponible. Selecciona una ROM local de ${modelRomSize(target)} bytes para cambiar de modelo.`);
-+        setStatus(romStatus, `Falta la ROM ${target}K.`);
++        showScreenMessage(`ROM Spectrum ${modelNames[target]} no disponible. Selecciona una ROM local de ${modelRomSize(target)} bytes para cambiar de modelo.`);
++        setStatus(romStatus, `Falta la ROM ${modelNames[target]}.`);
 +      }
-@@ -431,7 +624,13 @@
+@@ -447,7 +639,13 @@
 -  const engine = document.createElement('script');
 -  engine.src = './fuse-test/runtime/fuse.js';
 -  engine.onerror = () => {
