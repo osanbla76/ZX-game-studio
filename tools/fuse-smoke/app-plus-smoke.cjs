@@ -34,30 +34,31 @@ function testRom(mode, marker) {
 }
 
 function testDsk() {
+  const tracks = 40;
   const trackSize = 256 + 9 * 512;
-  const disk = Buffer.alloc(256 + trackSize);
+  const disk = Buffer.alloc(256 + tracks * trackSize);
   disk.write('MV - CPCEMU Disk-File\r\nDisk-Info\r\n', 0, 'ascii');
-  disk[0x30] = 40;
+  disk[0x30] = tracks;
   disk[0x31] = 1;
   disk.writeUInt16LE(trackSize, 0x32);
-  const track = disk.subarray(256, 256 + trackSize);
-  track.write('Track-Info\r\n', 0, 'ascii');
-  track[0x10] = 0;
-  track[0x11] = 0;
-  track[0x12] = 2;
-  track[0x13] = 2;
-  track[0x14] = 2;
-  track[0x15] = 9;
-  track[0x16] = 0x52;
-  track[0x17] = 0xe5;
-  for (let sector = 0; sector < 9; sector++) {
-    const info = 0x18 + sector * 8;
-    track[info] = 0;
-    track[info + 1] = 0;
-    track[info + 2] = sector + 1;
-    track[info + 3] = 2;
+  for (let cylinder = 0; cylinder < tracks; cylinder++) {
+    const track = disk.subarray(256 + cylinder * trackSize, 256 + (cylinder + 1) * trackSize);
+    track.write('Track-Info\r\n', 0, 'ascii');
+    track[0x10] = cylinder;
+    track[0x12] = 2;
+    track[0x13] = 2;
+    track[0x14] = 2;
+    track[0x15] = 9;
+    track[0x16] = 0x52;
+    track[0x17] = 0xe5;
+    for (let sector = 0; sector < 9; sector++) {
+      const info = 0x18 + sector * 8;
+      track[info] = cylinder;
+      track[info + 2] = sector + 1;
+      track[info + 3] = 2;
+    }
+    track.fill(0xe5, 256);
   }
-  track.fill(0xe5, 256);
   return disk;
 }
 
@@ -114,7 +115,9 @@ async function main() {
             model === 'plus2a' ? '+2A' : '+3');
           if (model === 'plus3') {
             await page.locator('#game').setInputFiles({ name: 'plus3.dsk', mimeType: 'application/octet-stream', buffer: testDsk() });
-            await page.waitForFunction(() => document.querySelector('#fileStatus').textContent === 'Cargado en Fuse: plus3.dsk', null, { timeout: 30000 });
+            await page.waitForFunction(() => /^(Cargado en Fuse:|No se pudo cargar)/.test(
+              document.querySelector('#fileStatus').textContent), null, { timeout: 30000 });
+            assert.equal(await page.locator('#fileStatus').textContent(), 'Cargado en Fuse: plus3.dsk');
           }
           if (model === 'plus3' && mode === 3) {
             let dialogs = 0;
