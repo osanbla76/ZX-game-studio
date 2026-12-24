@@ -32,7 +32,9 @@ its original. No replacement artwork or image recompression is used.
 The seven approved navigation icons are shown; sections not yet implemented
 are marked as in preparation. The existing game, BASIC editor and help/project
 content remain accessible. Spectrum Dark uses charcoal panels, high-contrast
-text and restrained rainbow accents. The original logo is unchanged; the
+text and restrained rainbow accents. A transparent display copy of the
+original logo is used for the header, startup screen and PWA icons; the
+original file is unchanged. The operating system controls icon rendering. The
 interrupted white border remains pending because its exact reference is not
 available.
 

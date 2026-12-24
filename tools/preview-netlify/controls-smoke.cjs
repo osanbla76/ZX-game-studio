@@ -184,6 +184,14 @@ async function exercise(browser, model) {
     }
 
     await page.locator('#zx-joystick-type').selectOption('CURSOR');
+    await pointer('[data-joystick-direction="UL"]', 'pointerdown', 54);
+    assert.equal((await row(3)) & 0x10, 0, 'diagonal left pressed');
+    assert.equal((await row(4)) & 0x08, 0, 'diagonal up pressed');
+    assert.notEqual(await page.locator('[data-joystick-direction="UL"]').evaluate(
+      button => getComputedStyle(button).backgroundImage), 'none', 'pressed arrow remains visible');
+    await pointer('[data-joystick-direction="UL"]', 'pointercancel', 54);
+    assert.equal((await row(3)) & 0x10, 0x10, 'diagonal left released on cancel');
+    assert.equal((await row(4)) & 0x08, 0x08, 'diagonal up released on cancel');
     for (const [name, index, mask] of [['JUMP', 0, 2], ['ACT1', 0, 4], ['ACT2', 0, 8], ['FIRE', 4, 1]]) {
       await pointer(`[data-action="${name}"]`, 'pointerdown', 42);
       assert.equal((await row(index)) & mask, 0, `${name} pressed`);
@@ -226,12 +234,24 @@ async function exercise(browser, model) {
         scrollWidth: document.documentElement.scrollWidth,
         pad: pad.width,
         fire: document.querySelector('[data-action="FIRE"]').getBoundingClientRect().width,
-        positioned: pad.right <= screen.left && screen.right <= actions.left
+        positioned: pad.right <= screen.left && screen.right <= actions.left,
+        targets: [...document.querySelectorAll('.pad [data-joystick-direction]')].map(button => {
+          const rect = button.getBoundingClientRect();
+          return {
+            width: rect.width,
+            height: rect.height,
+            unobstructed: document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === button
+          };
+        })
       };
     });
     assert.equal(mobile.scrollWidth <= mobile.width, true, 'mobile layout must not overflow horizontally');
     assert.equal(mobile.pad > 0 && mobile.fire >= 40, true, 'mobile joystick and action targets are visible');
     assert.equal(mobile.positioned, true, 'mobile joystick and action pad flank the screen');
+    assert.equal(mobile.targets.length, 8, 'eight directional targets');
+    assert.equal(mobile.targets.every(target =>
+      target.width >= 48 && target.height >= 48 && target.unobstructed), true,
+    'mobile directional targets are at least 48px and unobstructed');
     await page.locator('.zx-keyboard-toggle').click();
     await keyboardMode.selectOption('standard');
     await page.locator('.zx-keyboard-zoom button[aria-label="Reducir zoom del teclado"]').click();

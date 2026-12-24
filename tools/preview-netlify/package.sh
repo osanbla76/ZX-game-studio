@@ -102,7 +102,8 @@ html = html.replace(title, '<title>ZX OSpectrum v0.3</title>')
 html = html.replace('Oscar ZX Studio v0.2', 'ZX OSpectrum v0.3')
 if html.count('src="logo.jpg"') != 1:
     raise SystemExit('Preview index has an unexpected logo reference')
-html = html.replace('src="logo.jpg"', 'src="assets/branding/logo.jpg"')
+html = html.replace('src="logo.jpg"', 'src="assets/branding/logo-transparent.png"')
+html = html.replace('href="icon-192.png"', 'href="assets/branding/logo-transparent-180.png"')
 for old, new in {
     'OSCAR ZX STUDIO<br>': 'ZX OSpectrum v0.3<br>',
     '<h2>Versión 0.2</h2>': '<h2>Versión 0.3</h2>',
@@ -120,6 +121,11 @@ manifest_path = root / 'manifest.webmanifest'
 web_manifest = json.loads(manifest_path.read_text())
 web_manifest['name'] = 'ZX OSpectrum v0.3'
 web_manifest['short_name'] = 'ZX OSpectrum'
+web_manifest['icons'] = [
+    {'src': f'assets/branding/logo-transparent-{size}.png',
+     'sizes': f'{size}x{size}', 'type': 'image/png', 'purpose': 'any'}
+    for size in (192, 512)
+]
 manifest_path.write_text(json.dumps(web_manifest) + '\n')
 runtime = root / 'fuse-test/runtime'
 manifest = json.loads((runtime / 'fuse-build-manifest.json').read_text())

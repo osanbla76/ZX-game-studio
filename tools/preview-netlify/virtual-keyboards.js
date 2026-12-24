@@ -469,17 +469,19 @@
 
   const joystickImage = asset('controls', 'flechas joystick.jpg');
   pad.setAttribute('aria-label', 'Joystick táctil de ocho direcciones');
-  pad.style.backgroundImage = `url("${joystickImage}")`;
+  pad.style.setProperty('--zx-joystick-image', `url("${joystickImage}")`);
+  pad.style.setProperty('--zx-joystick-size', `${1290 / 220 * 100}% ${798 / 230 * 100}%`);
   const joystickPositions = {
-    up: [38, 1, 24, 34],
-    down: [38, 65, 24, 34],
-    left: [2, 33, 25, 34],
-    right: [73, 33, 25, 34],
-    northwest: [19, 8, 24, 34],
-    northeast: [59, 8, 24, 34],
-    southwest: [19, 63, 24, 34],
-    southeast: [59, 63, 24, 34]
+    up: [2, 1, 535, 45],
+    down: [2, 3, 535, 525],
+    left: [1, 2, 145, 300],
+    right: [3, 2, 930, 300],
+    northwest: [1, 1, 275, 80],
+    northeast: [3, 1, 810, 80],
+    southwest: [1, 3, 275, 520],
+    southeast: [3, 3, 810, 520]
   };
+  const joystickLabels = { U: 'Arriba', D: 'Abajo', L: 'Izquierda', R: 'Derecha' };
   for (const button of pad.querySelectorAll('button')) {
     const position = joystickPositions[
       button.classList.contains('up') ? 'up' :
@@ -490,16 +492,24 @@
       button.classList.contains('zx-northeast') ? 'northeast' :
       button.classList.contains('zx-southwest') ? 'southwest' : 'southeast'
     ];
-    button.style.left = `${position[0]}%`;
-    button.style.top = `${position[1]}%`;
-    button.style.width = `${position[2]}%`;
-    button.style.height = `${position[3]}%`;
+    button.style.gridColumn = position[0];
+    button.style.gridRow = position[1];
+    button.style.setProperty('--zx-joystick-position',
+      `${position[2] / (1290 - 220) * 100}% ${position[3] / (798 - 230) * 100}%`);
+    if (!button.hasAttribute('aria-label')) {
+      button.setAttribute('aria-label', joystickLabels[button.dataset.joystickDirection]);
+    }
     button.textContent = '';
   }
 
   const brandLogo = document.querySelector('header h1 img');
-  brandLogo.src = asset('branding', 'logo.jpg');
+  brandLogo.src = asset('branding', 'logo-transparent.png');
   brandLogo.alt = 'Logo original ZX OSpectrum';
+  const splashLogo = document.createElement('img');
+  splashLogo.src = asset('branding', 'logo-transparent-192.png');
+  splashLogo.className = 'zx-splash-logo';
+  splashLogo.alt = '';
+  document.getElementById('screenPrompt').prepend(splashLogo);
   document.title = 'ZX OSpectrum';
   document.querySelector('header h1').lastChild.textContent = 'ZX OSpectrum';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#090b10');
@@ -559,9 +569,12 @@
     .zx-special-keys{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;max-width:none;gap:8px}
     .zx-special-keys .zx-sprite-button{max-width:25vw}
     .zx-special-keys .zx-space-button{min-width:130px!important;min-height:58px!important;padding:10px 24px!important;border:2px solid #626c7e!important;border-radius:9px!important;background:linear-gradient(90deg,#e53935,#f4d03f,#35a853,#168bd2,#9b59b6)!important;color:#090b10!important;font-size:18px!important;font-weight:900}
-    .pad{position:relative;display:block;width:min(42vw,370px);aspect-ratio:1290/798;background-size:100% 100%;background-position:center;background-repeat:no-repeat;touch-action:none}
-    .pad button{position:absolute;min-width:0;padding:0;border:1px solid transparent;border-radius:15%;background:#ffffff03;color:transparent;touch-action:none;user-select:none}
-    .pad button:active,.pad button:focus-visible{background:#ffffff1a;border-color:#ffd344}
+    .pad{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2px;width:min(42vw,300px);aspect-ratio:1;touch-action:none}
+    .pad button{position:static;width:100%;height:100%;min-width:0;padding:0;border:1px solid transparent;border-radius:15%;background:transparent var(--zx-joystick-image) var(--zx-joystick-position)/var(--zx-joystick-size) no-repeat;color:transparent;touch-action:none;user-select:none}
+    .pad button:active,.pad button:focus-visible{background-color:#ffffff1a;border-color:#ffd344}
+    .pad button.pressed{background:transparent var(--zx-joystick-image) var(--zx-joystick-position)/var(--zx-joystick-size) no-repeat!important;outline:2px solid #ffd344}
+    .zx-splash-logo{display:block;width:min(90px,18vh);height:auto;object-fit:contain}
+    #play #joystickPanel .pad{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
     .joy{align-items:center}
     .zx-action-pad{align-items:center;justify-items:center}
     .zx-action-control{min-width:0}

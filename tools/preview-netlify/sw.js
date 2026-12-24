@@ -1,8 +1,11 @@
 const CACHE_PREFIX = 'oscar-zx-';
-const CACHE = 'oscar-zx-v11-keyboard-modes';
+const CACHE = 'oscar-zx-v12-transparent-logo-joystick';
 const ASSETS = [
   './', './index.html', './fuse-test/fuse-browser.js', './manifest.webmanifest',
-  './assets/branding/logo.jpg', './icon-192.png', './icon-512.png',
+  './assets/branding/logo-transparent.png',
+  './assets/branding/logo-transparent-180.png',
+  './assets/branding/logo-transparent-192.png',
+  './assets/branding/logo-transparent-512.png',
   './touch-controls.js', './virtual-keyboards.js',
   './assets/navigation/icono JUGAR.jpg',
   './assets/navigation/icono PROGRAMAR.jpg',

@@ -1,6 +1,7 @@
 name: Package Netlify preview 0.3
 
 on:
+  workflow_dispatch:
   push:
     branches: [copilot/fuse-48k-consolidated]
     paths:
