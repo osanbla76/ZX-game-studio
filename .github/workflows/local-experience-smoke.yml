@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   local-experience:
@@ -23,6 +24,18 @@ jobs:
       - uses: actions/checkout@v4
         env:
           GIT_DEFAULT_HASH: sha256
+
+      - name: Stage previously verified Fuse runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download 51617452620 --repo "$GITHUB_REPOSITORY" \
+            --name zx-ospectrum-preview-0.1 --dir "$RUNNER_TEMP/anniversary-runtime"
+          archive="$RUNNER_TEMP/anniversary-runtime/zx-ospectrum-preview-0.1.zip"
+          echo "3ce35df13fd7648373bb350abd91e296ddb06fa39e342b8d726d5b4778dcb722  $archive" | sha256sum --check
+          unzip -q "$archive" 'fuse-test/runtime/fuse.js' 'fuse-test/runtime/fuse.wasm' \
+            'fuse-test/runtime/fuse.data' -d "$GITHUB_WORKSPACE"
 
       - name: Install Chromium test dependency
         run: |
