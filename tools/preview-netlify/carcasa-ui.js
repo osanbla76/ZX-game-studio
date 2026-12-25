@@ -22,6 +22,7 @@
   const modelIndex = key => models.findIndex(model => model.key === key);
   const asset = name => `./assets/keyboards/${encodeURIComponent(name)}`;
   let currentModel = modelAt(modelSelect.selectedIndex).key;
+  let renderedModel = currentModel;
   let selectedMedium = currentModel === 'plus3' ? 'disk' : 'cassette';
   let pausedForSwitch = false;
   let databasePromise;
@@ -102,6 +103,10 @@
     modelImage.src = asset(model.image);
     modelImage.alt = `Teclado original Spectrum ${model.name}`;
     const isPlus3 = model.key === 'plus3';
+    if (model.key !== renderedModel) {
+      selectedMedium = isPlus3 ? 'disk' : 'cassette';
+      renderedModel = model.key;
+    }
     mediumToggle.hidden = !isPlus3;
     if (!isPlus3) selectedMedium = 'cassette';
     drive.dataset.medium = selectedMedium;
