@@ -76,7 +76,8 @@ unzip -q "$source_zip" -d "$output"
 cp "$overlay/../../fuse-test/fuse-browser.js" "$output/fuse-test/fuse-browser.js"
 patch --batch --forward -d "$output" -p1 < "$overlay/fuse-browser.patch"
 cp "$overlay/_headers" "$overlay/sw.js" "$overlay/README.txt" \
-  "$overlay/touch-controls.js" "$overlay/virtual-keyboards.js" "$output/"
+  "$overlay/touch-controls.js" "$overlay/virtual-keyboards.js" \
+  "$overlay/preview-redesign.js" "$output/"
 cp -R "$overlay/../../assets" "$output/"
 
 python3 - "$output" <<'PY'
@@ -143,4 +144,5 @@ PY
 node --check "$output/fuse-test/fuse-browser.js"
 node --check "$output/touch-controls.js"
 node --check "$output/virtual-keyboards.js"
+node --check "$output/preview-redesign.js"
 node --check "$output/sw.js"

@@ -10,7 +10,7 @@ overlay=$(cd "$(dirname "$0")/../preview-netlify" && pwd)
 cp -a "$1" "$2"
 cp "$overlay/../../fuse-test/fuse-browser.js" "$2/fuse-test/fuse-browser.js"
 patch --batch --forward -d "$2" -p1 < "$overlay/fuse-browser.patch"
-cp "$overlay/touch-controls.js" "$overlay/virtual-keyboards.js" "$2/"
+cp "$overlay/touch-controls.js" "$overlay/virtual-keyboards.js" "$overlay/preview-redesign.js" "$2/"
 cp -R "$overlay/../../assets" "$2/"
 
 python3 - "$2" <<'PY'

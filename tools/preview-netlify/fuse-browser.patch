@@ -1,68 +1,38 @@
 --- a/fuse-test/fuse-browser.js
 +++ b/fuse-test/fuse-browser.js
-@@ -5,0 +6,5 @@
+@@ -3,6 +3,11 @@
+ (() => {
+   const screen = document.querySelector('.screen');
+   if (!screen) throw new Error('No se encontró la pantalla aprobada de ZX OSpectrum.');
 +  const fileProtocol = location.protocol === 'file:';
 +  const fileProtocolMessage = 'Esta copia no puede iniciar Fuse desde file://. Ábrela mediante HTTPS o un servidor local HTTP.';
 +  const startupBlockMessage = fileProtocol ? fileProtocolMessage :
 +    !globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined'
 +      ? 'Fuse necesita SharedArrayBuffer y aislamiento de origen. Comprueba los encabezados HTTPS y la compatibilidad de este navegador.' : '';
-@@ -69,0 +75,2 @@
+   const canvas = document.createElement('canvas');
+   canvas.id = 'canvas';
+   canvas.width = 320;
+@@ -67,6 +72,8 @@
+   let paused = false;
+   let activeModel = '48';
+   let romSequence = 0;
 +  let pendingModel = null;
 +  const romStore = {};
-@@ -79,0 +87 @@
+   let tapeTimer = null;
+   let loadSequence = 0;
+   const pointerKeys = new Map();
+@@ -77,6 +84,7 @@
+     'CAPS SHIFT': [0x101],
+     'SYMBOL SHIFT': [0x102],
+     ENTER: [0x100],
 +    ESC: [0x101, 0x20],
-@@ -87,0 +96,7 @@
-+  const joystickBindings = {
-+    CURSOR: { L: '5', R: '8', U: '7', D: '6', F: '0' },
-+    SINCLAIR1: { L: '6', R: '7', U: '9', D: '8', F: '0' },
-+    SINCLAIR2: { L: '1', R: '2', U: '4', D: '3', F: '5' },
-+    KEYBOARD: { L: '5', R: '8', U: '7', D: '6', F: ' ' }
-+  };
-+
-@@ -92,0 +108,5 @@
-+    if (code >= 0x200 && code <= 0x204) {
-+      const result = window.Module._fuse_browser_kempston(code - 0x200, method === 'fuse_browser_key_press' ? 1 : 0);
-+      if (result) throw new Error(`Fuse rechazó la entrada Kempston (código ${result}).`);
-+      return;
-+    }
-@@ -96,0 +117,11 @@
-+  function enableKempston() {
-+    if (!emulatorStarted || document.getElementById('zx-joystick-type')?.value !== 'KEMPSTON') return true;
-+    const fn = window.Module?._fuse_browser_kempston;
-+    const result = typeof fn === 'function' ? fn(-1, 0) : -1;
-+    if (result) {
-+      setStatus(inputStatus, `Kempston no está disponible en este runtime (código ${result}).`);
-+      return false;
-+    }
-+    return true;
-+  }
-+
-@@ -99,0 +131,24 @@
-+    const chord = /^CHORD-(CAPS|SYMBOL)-(SPACE|CAPS|SYMBOL|[A-Z0-9])$/.exec(key);
-+    if (chord) return [chord[1] === 'CAPS' ? 0x101 : 0x102,
-+      ({ SPACE: 0x20, CAPS: 0x101, SYMBOL: 0x102 }[chord[2]] || chord[2].toLowerCase().charCodeAt(0))];
-+    const action = /^ACTION-(KEY-(SPACE|ENTER|[A-Z0-9])|JOY-(L|R|U|D|F))$/.exec(key);
-+    if (action) {
-+      if (action[2]) {
-+        if (action[2] === 'SPACE') return [0x20];
-+        if (action[2] === 'ENTER') return [0x100];
-+        return [action[2].toLowerCase().charCodeAt(0)];
-+      }
-+      const selected = document.getElementById('zx-joystick-type')?.value || 'CURSOR';
-+      return virtualKeyCodes(`JOY-${selected}-${action[3]}`);
-+    }
-+    const joystick = /^JOY-(CURSOR|SINCLAIR1|SINCLAIR2|KEYBOARD|KEMPSTON)-(L|R|U|D|UL|UR|DL|DR|F)$/.exec(key);
-+    if (joystick) {
-+      if (joystick[1] === 'KEMPSTON') {
-+        const buttons = { L: 0, R: 1, U: 2, D: 3, F: 4 };
-+        return [...joystick[2]].map(direction => 0x200 + buttons[direction]);
-+      }
-+      const bindings = joystickBindings[joystick[1]];
-+      const codes = [...joystick[2]].map(direction => bindings[direction].charCodeAt(0));
-+      if (joystick[1] === 'KEYBOARD' && joystick[2] !== 'F') codes.unshift(0x101);
-+      return codes;
-+    }
-@@ -124,4 +179,11 @@
+     SPACE: [0x20],
+     ARRIBA: [0x101, 0x37],
+     IZQUIERDA: [0x101, 0x35],
+@@ -147,16 +155,23 @@
+   }
+ 
+   function hostKeyCodes(event) {
 -    if (event.code === 'ArrowLeft') return [0x101, 0x35];
 -    if (event.code === 'ArrowDown') return [0x101, 0x36];
 -    if (event.code === 'ArrowUp') return [0x101, 0x37];
@@ -78,23 +48,20 @@
 +        ArrowUp: [0x101, 0x37], ArrowRight: [0x101, 0x38]
 +      })[event.code];
 +    }
-@@ -133 +195 @@
+     if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') return [0x101];
+     if (/^(Control|Alt)(Left|Right)$/.test(event.code)) return [0x102];
+     if (event.code === 'Enter') return [0x100];
+     if (event.code === 'Space') return [0x20];
+     if (event.code === 'Backspace') return [0x101, 0x30];
 -    if (event.code === 'Escape') return [0x101, 0x31];
 +    if (event.code === 'Escape') return [0x101, 0x20];
-@@ -167,0 +230,10 @@
-+  document.addEventListener('change', event => {
-+    if (event.target.id !== 'zx-joystick-type') return;
-+    for (const [pointerId, held] of pointerKeys) {
-+      if (held.button.dataset.joystickDirection || held.button.dataset.action) {
-+        releaseCodes(held.codes);
-+        pointerKeys.delete(pointerId);
-+      }
-+    }
-+    enableKempston();
-+  });
-@@ -183,0 +256 @@
-+    if (codes.some(code => code >= 0x200 && code <= 0x204) && !enableKempston()) return;
-@@ -185 +258,6 @@
+     if (/^Key[A-Z]$/.test(event.code)) return [event.code.slice(3).toLowerCase().charCodeAt(0)];
+     if (/^Digit[0-9]$/.test(event.code)) return [event.code.slice(5).charCodeAt(0)];
+     return [];
+@@ -217,7 +232,12 @@
+     const codes = virtualKeyCodes(button.dataset.key);
+     if (!codes.length) return;
+     pointerKeys.set(event.pointerId, { button, codes });
 -    button.setPointerCapture(event.pointerId);
 +    try {
 +      button.setPointerCapture(event.pointerId);
@@ -102,28 +69,55 @@
 +      // Synthetic pointer events and some embedded browsers may not expose
 +      // pointer capture; the matrix press/release is still valid.
 +    }
-@@ -197,2 +275,2 @@
+     pressCodes(codes);
+     setStatus(inputStatus, `${button.dataset.key} enviado al Spectrum.`);
+   });
+@@ -229,8 +249,8 @@
+     releaseCodes(held.codes);
+   }
+ 
 -  document.addEventListener('pointerup', releasePointer);
 -  document.addEventListener('pointercancel', releasePointer);
 +  window.addEventListener('pointerup', releasePointer, true);
 +  window.addEventListener('pointercancel', releasePointer, true);
-@@ -221 +299,2 @@
+ 
+   function updateStartButton() {
+     startButton.disabled = !runtimeReady || !romBytes || emulatorStarted;
+@@ -253,7 +273,8 @@
+     const detail = size > 16384 ? ` (ROM 0 a ROM ${size / 16384 - 1}, en orden)` : '';
+     screenPrompt.setAttribute('aria-label', `Iniciar Spectrum ${name}`);
+     canvas.setAttribute('aria-label', `Pantalla emulada ZX Spectrum ${name}`);
 -    promptText.textContent = `Para iniciar, selecciona una ROM Spectrum ${name} obtenida legalmente. El archivo permanece en este dispositivo.`;
 +    promptText.textContent = startupBlockMessage ||
 +      `Para iniciar, selecciona una ROM Spectrum ${name} obtenida legalmente. El archivo permanece en este dispositivo.`;
-@@ -248,0 +328,6 @@
+     romLabel.firstChild.textContent = `ROM Spectrum ${name} (${size} bytes${detail}) `;
+     romInput.setAttribute('aria-label', `Seleccionar ROM local Spectrum ${name}`);
+     startButton.textContent = `Iniciar Spectrum ${name}`;
+@@ -281,6 +302,12 @@
+       if (sequence !== romSequence) return;
+       romBytes = bytes;
+       setStatus(romStatus, `ROM ${modelNames[model]} lista (${file.size} bytes). Se conserva solo en este navegador.`);
 +      if (emulatorStarted && pendingModel === model) {
 +        romStore[model] = bytes;
 +        romBytes = null;
 +        romInput.value = '';
 +        switchModel(model);
 +      }
-@@ -270,0 +356,2 @@
-+      enableKempston();
+     } catch (error) {
+       if (sequence !== romSequence) return;
+       romBytes = null;
+@@ -303,6 +330,7 @@
+         `--rom-${activeModel}${activeModel === '48' ? '' : `-${i}`}`, path));
+       Module.callMain([...args, '--no-autosave-settings']);
+       emulatorStarted = true;
 +      romStore[activeModel] = romBytes;
-@@ -331,0 +419 @@
-+        enableKempston();
-@@ -362,0 +451,63 @@
+       romBytes = null;
+       romInput.value = '';
+       screenPrompt.classList.add('hidden');
+@@ -395,12 +423,115 @@
+     }
+   });
+ 
 +  function clearScreen() {
 +    const context = canvas.getContext('2d');
 +    if (context) context.clearRect(0, 0, canvas.width, canvas.height);
@@ -171,7 +165,6 @@
 +      const result = Module._fuse_browser_select_machine(machineCode);
 +      if (result) throw new Error(`código ${result}`);
 +      activeModel = model;
-+      enableKempston();
 +      pendingModel = null;
 +      modelSelect.selectedIndex = modelIndex(model);
 +      updateRomPrompt();
@@ -187,7 +180,8 @@
 +    }
 +  }
 +
-@@ -365,4 +516,45 @@
+   modelSelect.selectedIndex = 2;
+   modelSelect.addEventListener('change', event => {
 -    if (emulatorStarted || event.target.selectedOptions[0]?.disabled) {
 -      event.target.selectedIndex = modelIndex(activeModel);
 -      setStatus(inputStatus, emulatorStarted ? 'Para cambiar de modelo, vuelve a cargar la página.'
@@ -237,7 +231,13 @@
 +        showScreenMessage(`ROM Spectrum ${modelNames[target]} no disponible. Selecciona una ROM local de ${modelRomSize(target)} bytes para cambiar de modelo.`);
 +        setStatus(romStatus, `Falta la ROM ${modelNames[target]}.`);
 +      }
-@@ -447,7 +639,13 @@
+       return;
+     }
+     ++romSequence;
+@@ -479,12 +610,18 @@
+     }
+   };
+ 
 -  const engine = document.createElement('script');
 -  engine.src = './fuse-test/runtime/fuse.js';
 -  engine.onerror = () => {
@@ -258,3 +258,5 @@
 +    };
 +    document.body.appendChild(engine);
 +  }
+ 
+ })();
