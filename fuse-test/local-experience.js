@@ -394,4 +394,14 @@
   });
 
   window.ZXLocalExperience = Object.freeze({ isAnniversary });
+
+  for (const source of [
+    './tools/preview-netlify/touch-controls.js',
+    './tools/preview-netlify/virtual-keyboards.js'
+  ]) {
+    const script = document.createElement('script');
+    script.src = source;
+    script.async = false;
+    document.body.appendChild(script);
+  }
 })();

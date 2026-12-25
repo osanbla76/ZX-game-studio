@@ -1,4 +1,4 @@
-name: Package Netlify preview 0.3
+name: Package ZX OSpectrum Preview 0.4
 
 on:
   workflow_dispatch:
@@ -7,6 +7,12 @@ on:
     paths:
       - '.github/workflows/preview-netlify-package.yml'
       - 'tools/preview-netlify/**'
+      - 'tools/fuse-smoke/carcasa-ui-smoke.cjs'
+      - 'fuse-test/local-experience.js'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'assets/**'
 
 permissions:
   contents: read
@@ -38,20 +44,73 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/preview-source
 
-      - name: Create ROM-free Netlify package
+      - name: Create ROM-free Preview 0.4 package
         run: |
           set -euo pipefail
-          bash tools/preview-netlify/package.sh \
+          bash tools/preview-netlify/package-preview-04.sh \
             "$RUNNER_TEMP/preview-source/zx-ospectrum-preview-0.1.zip" \
-            "$RUNNER_TEMP/netlify-site"
-          cd "$RUNNER_TEMP/netlify-site"
-          zip -q -r "$RUNNER_TEMP/zx-ospectrum-preview-0.3-netlify.zip" .
-          sha256sum "$RUNNER_TEMP/zx-ospectrum-preview-0.3-netlify.zip"
+            "$RUNNER_TEMP/preview-04"
 
-      - name: Upload manual deployment package
+      - name: Install Chromium for focused browser checks
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/preview04-test" --no-audit --no-fund --save-exact playwright@1.58.2
+          echo "NODE_PATH=$RUNNER_TEMP/preview04-test/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/preview04-test/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Validate Carcasa layouts and playable interactions
+        env:
+          FUSE_SMOKE_ROOT: ${{ runner.temp }}/preview-04
+          FUSE_SMOKE_URL: http://127.0.0.1:18768
+          FUSE_SMOKE_PORT: '18768'
+        run: |
+          set -euo pipefail
+          python3 tools/fuse-smoke/serve.py > "$RUNNER_TEMP/preview04-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          ready=false
+          for attempt in {1..30}; do
+            if ! ps -p "$SERVER_PID" >/dev/null; then
+              cat "$RUNNER_TEMP/preview04-server.log"
+              exit 1
+            fi
+            if curl --fail --silent "$FUSE_SMOKE_URL/index.html" -o /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true || { echo 'Preview 0.4 test server did not start' >&2; exit 1; }
+          timeout 180s node tools/fuse-smoke/carcasa-ui-smoke.cjs
+
+      - name: Create and hash downloadable ZIP
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/preview-04"
+          zip -q -r "$RUNNER_TEMP/zx-ospectrum-preview-0.4.zip" .
+          python3 - "$RUNNER_TEMP/zx-ospectrum-preview-0.4.zip" <<'PY'
+          from pathlib import Path
+          import sys
+          from zipfile import ZipFile
+          path = Path(sys.argv[1])
+          with ZipFile(path) as archive:
+              if archive.testzip() is not None:
+                  raise SystemExit('Preview 0.4 ZIP failed CRC validation')
+              names = archive.namelist()
+              if 'index.html' not in names or 'fuse-test/runtime/fuse.wasm' not in names:
+                  raise SystemExit('Preview 0.4 ZIP is missing the app or Fuse runtime')
+              if any(Path(name).suffix.lower() in {'.rom', '.tap', '.tzx', '.sna', '.z80', '.szx', '.dsk'} for name in names):
+                  raise SystemExit('Preview 0.4 ZIP contains a ROM or game')
+          PY
+          sha256sum "$RUNNER_TEMP/zx-ospectrum-preview-0.4.zip" \
+            | tee "$RUNNER_TEMP/zx-ospectrum-preview-0.4.zip.sha256"
+
+      - name: Upload downloadable Preview 0.4 artifact (no deployment)
         uses: actions/upload-artifact@v4
         with:
-          name: zx-ospectrum-preview-0.3-netlify
-          path: ${{ runner.temp }}/zx-ospectrum-preview-0.3-netlify.zip
+          name: zx-ospectrum-preview-0.4
+          path: |
+            ${{ runner.temp }}/zx-ospectrum-preview-0.4.zip
+            ${{ runner.temp }}/zx-ospectrum-preview-0.4.zip.sha256
           if-no-files-found: error
           retention-days: 90

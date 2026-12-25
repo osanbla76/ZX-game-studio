@@ -100,4 +100,8 @@
     for (const button of pressed.values()) button.classList.remove('zx-input-pressed');
     pressed.clear();
   });
+
+  const carcasa = document.createElement('script');
+  carcasa.src = new URL('./carcasa-ui.js', document.currentScript.src).href;
+  document.body.appendChild(carcasa);
 })();
