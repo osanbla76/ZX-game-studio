@@ -85,6 +85,13 @@
     DISPARO: [0x20]
   };
 
+  const joystickBindings = {
+    CURSOR: { L: '5', R: '8', U: '7', D: '6', F: '0' },
+    SINCLAIR1: { L: '6', R: '7', U: '9', D: '8', F: '0' },
+    SINCLAIR2: { L: '1', R: '2', U: '4', D: '3', F: '5' },
+    KEYBOARD: { L: '5', R: '8', U: '7', D: '6', F: ' ' }
+  };
+
   function setStatus(element, message) {
     element.textContent = message;
   }
@@ -97,6 +104,25 @@
   function virtualKeyCodes(label) {
     const key = label.trim().toUpperCase();
     if (keyCodes[key]) return keyCodes[key];
+    const chord = /^CHORD-(CAPS|SYMBOL)-(SPACE|CAPS|SYMBOL|[A-Z0-9])$/.exec(key);
+    if (chord) return [chord[1] === 'CAPS' ? 0x101 : 0x102,
+      ({ SPACE: 0x20, CAPS: 0x101, SYMBOL: 0x102 }[chord[2]] ?? chord[2].toLowerCase().charCodeAt(0))];
+    const action = /^ACTION-(KEY-(SPACE|ENTER|[A-Z0-9])|JOY-(L|R|U|D|F))$/.exec(key);
+    if (action) {
+      if (action[2]) {
+        if (action[2] === 'SPACE') return [0x20];
+        if (action[2] === 'ENTER') return [0x100];
+        return [action[2].toLowerCase().charCodeAt(0)];
+      }
+      const selected = document.getElementById('zx-joystick-type')?.value || 'CURSOR';
+      return virtualKeyCodes(`JOY-${selected}-${action[3]}`);
+    }
+    const joystick = /^JOY-(CURSOR|SINCLAIR1|SINCLAIR2|KEYBOARD)-(L|R|U|D|UL|UR|DL|DR|F)$/.exec(key);
+    if (joystick) {
+      const codes = [...joystick[2]].map(direction => joystickBindings[joystick[1]][direction].charCodeAt(0));
+      if (joystick[1] === 'KEYBOARD' && joystick[2] !== 'F') codes.unshift(0x101);
+      return codes;
+    }
     if (/^[A-Z]$/.test(key)) return [key.toLowerCase().charCodeAt(0)];
     if (/^[0-9]$/.test(key)) return [key.charCodeAt(0)];
     return [];
@@ -168,6 +194,15 @@
   window.addEventListener('blur', releaseAllKeys);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) releaseAllKeys();
+  });
+  document.addEventListener('change', event => {
+    if (event.target.id !== 'zx-joystick-type') return;
+    for (const [pointerId, held] of pointerKeys) {
+      if (held.button.dataset.joystickDirection || held.button.dataset.action) {
+        releaseCodes(held.codes);
+        pointerKeys.delete(pointerId);
+      }
+    }
   });
   document.querySelectorAll('[data-tab]').forEach(button => {
     button.addEventListener('click', () => {
