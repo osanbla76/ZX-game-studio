@@ -539,6 +539,12 @@
       #play #joystickPanel .pad,#play #joystickPanel .zx-action-pad{opacity:.58;transition:opacity .15s ease}
       #play #joystickPanel .pad:hover,#play #joystickPanel .zx-action-pad:hover{opacity:1}
       #play .zx-play-sidebar{max-width:900px;margin:0 auto}
+      #play:fullscreen,#play.zx-fullscreen-fallback{grid-template-rows:auto minmax(0,1fr);align-items:center}
+      #play:fullscreen .toolbar,#play.zx-fullscreen-fallback .toolbar{grid-column:1/-1;grid-row:1;position:relative;z-index:4;margin:0}
+      #play:fullscreen .screen,#play.zx-fullscreen-fallback .screen{grid-column:2;grid-row:2;width:min(100%,calc((100vh - 100px)*4/3));max-width:none;max-height:calc(100vh - 100px);height:auto;align-self:center;justify-self:center}
+      #play:fullscreen #joystickPanel .pad,#play.zx-fullscreen-fallback #joystickPanel .pad{grid-column:1;grid-row:2}
+      #play:fullscreen #joystickPanel .zx-action-pad,#play.zx-fullscreen-fallback #joystickPanel .zx-action-pad{grid-column:3;grid-row:2}
+      #play:fullscreen #joystickPanel>.zx-control-deck,#play.zx-fullscreen-fallback #joystickPanel>.zx-control-deck{display:none!important}
     }
     @media(max-width:900px){
       #play{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px}
