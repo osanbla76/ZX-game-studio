@@ -554,6 +554,9 @@
       .zx-machine-console{font-size:12px}
       .zx-machine-model{flex:1 1 100%}
       .zx-machine-model select{max-width:58vw}
+      #play .zx-visual-model-label{min-width:0;max-width:100%;flex-wrap:wrap}
+      #play .zx-visual-model-label select{min-width:0;max-width:100%}
+      #play .zx-action-shelf-items{grid-template-columns:repeat(5,minmax(0,1fr))}
       #play #joystickPanel .zx-action-button{min-width:0;height:46px;font-size:12px}
       #play #joystickPanel .zx-action-control select{font-size:10px;padding:4px 2px}
       #play #joystickPanel .zx-numeric-keypad{grid-template-columns:repeat(6,minmax(0,1fr));max-width:420px}
