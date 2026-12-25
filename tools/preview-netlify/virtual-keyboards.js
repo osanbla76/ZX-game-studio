@@ -661,4 +661,16 @@
     mode.value = 'keyboard';
     mode.dispatchEvent(new Event('change'));
   }
+
+  const redesignUrl = new URL('./preview-redesign.js', document.currentScript.src).href;
+  const loadRedesign = () => {
+    const script = document.createElement('script');
+    script.src = redesignUrl;
+    script.onerror = () => {
+      inputStatus.textContent = 'No se pudo cargar la interfaz de la Preview 0.3.';
+    };
+    document.body.appendChild(script);
+  };
+  if (document.readyState === 'complete') loadRedesign();
+  else window.addEventListener('load', loadRedesign, { once: true });
 })();

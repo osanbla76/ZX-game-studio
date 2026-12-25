@@ -361,6 +361,10 @@
     zipEntries = [];
     zipControls.hidden = true;
     if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+      zipStatus.textContent = 'ZIP rechazado: selecciona un archivo .zip.';
+      return;
+    }
     zipStatus.textContent = `Revisando ${file.name} localmente…`;
     try {
       zipEntries = await inspectZip(file);
@@ -377,7 +381,7 @@
   zipSection.querySelector('#zx-zip-load').addEventListener('click', async () => {
     const entry = zipEntries[Number(zipSelection.value)];
     if (!entry) {
-      zipStatus.textContent = 'El cargador del emulador no está disponible.';
+      zipStatus.textContent = 'No hay archivo compatible seleccionado. Vuelve a elegir un ZIP.';
       return;
     }
     zipStatus.textContent = `Cargando desde ZIP: ${entry.name}`;
