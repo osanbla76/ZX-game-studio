@@ -1,0 +1,129 @@
+name: Publish Anniversary preview artifact
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
+
+      - name: Check out verified application
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin d5acb048c309f2b68b86a494e1b9233f4edf077ed2d3d1ca6badb9634cbef82b
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = d5acb048c309f2b68b86a494e1b9233f4edf077ed2d3d1ca6badb9634cbef82b
+
+      - name: Retrieve verified runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download 51617452620 --repo "$GITHUB_REPOSITORY" \
+            --name zx-ospectrum-preview-0.1 --dir "$RUNNER_TEMP/anniversary-runtime"
+          echo "3ce35df13fd7648373bb350abd91e296ddb06fa39e342b8d726d5b4778dcb722  $RUNNER_TEMP/anniversary-runtime/zx-ospectrum-preview-0.1.zip" | sha256sum --check
+
+      - name: Recreate and verify preview
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          import subprocess
+          import tarfile
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+          temp = Path(os.environ['RUNNER_TEMP'])
+          source = temp / 'anniversary-runtime/zx-ospectrum-preview-0.1.zip'
+          output = temp / 'zx-ospectrum-anniversary-preview.zip'
+          paths = [
+              'index.html', 'manifest.webmanifest', 'logo.jpg', 'icon-192.png', 'icon-512.png',
+              'fuse-test/fuse-browser.js', 'fuse-test/local-experience.js',
+              'tools/preview-netlify/touch-controls.js', 'tools/preview-netlify/virtual-keyboards.js',
+              'tools/preview-netlify/sw.js', 'tools/preview-netlify/_headers', 'assets',
+          ]
+          data = subprocess.check_output(['git', 'archive', 'HEAD', *paths])
+          files = {}
+          with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+              for entry in archive:
+                  if entry.isfile():
+                      stream = archive.extractfile(entry)
+                      if stream is None:
+                          raise SystemExit(f'Cannot read {entry.name}')
+                      files[entry.name] = stream.read()
+                  elif not entry.isdir():
+                      raise SystemExit(f'Unexpected archive member: {entry.name}')
+          for name in ('touch-controls.js', 'virtual-keyboards.js', 'sw.js', '_headers'):
+              files[name] = files.pop(f'tools/preview-netlify/{name}')
+          html = files['index.html'].decode('utf-8')
+          anchor = '<script src="./fuse-test/fuse-browser.js"></script>'
+          if html.count(anchor) != 1:
+              raise SystemExit('Unexpected browser adapter reference')
+          scripts = '<script src="./touch-controls.js"></script><script src="./virtual-keyboards.js"></script>'
+          files['index.html'] = html.replace(anchor, anchor + scripts).encode('utf-8')
+          with ZipFile(source) as archive:
+              for name in ('fuse.js', 'fuse.wasm', 'fuse.data', 'fuse-build-manifest.json'):
+                  path = f'fuse-test/runtime/{name}'
+                  files[path] = archive.read(path)
+              for name in ('FUSE-COPYING.txt', 'LIBSPECTRUM-COPYING.txt'):
+                  files[name] = archive.read(name)
+          manifest = json.loads(files['fuse-test/runtime/fuse-build-manifest.json'])
+          if manifest.get('romEmbedded') is not False:
+              raise SystemExit('Runtime is not declared ROM-free')
+          for name in ('fuse.js', 'fuse.wasm', 'fuse.data'):
+              actual = hashlib.sha256(files[f'fuse-test/runtime/{name}']).hexdigest()
+              if actual != manifest['assets'][name]:
+                  raise SystemExit(f'Runtime hash mismatch: {name}')
+          files['README-ANNIVERSARY.txt'] = (
+              'ZX OSpectrum Anniversary Preview\n\n'
+              'No ROMs or games are included. Import legally obtained files locally.\n'
+              'For manual Netlify deployment, extract this ZIP and upload the extracted folder '
+              'containing index.html and _headers to Netlify Drop. Do not open index.html via file://.\n'
+              'Fuse requires SharedArrayBuffer and cross-origin isolation; _headers configures these '
+              'for Netlify. Safari/iPhone support has not been verified.\n'
+              'Native Kempston and DSK loading remain disabled. The anniversary module is not '
+              'included in the existing offline service-worker cache.\n'
+          ).encode('utf-8')
+          for name in files:
+              path = Path(name)
+              if path.suffix.lower() in {'.rom', '.tap', '.tzx', '.sna', '.z80', '.szx', '.dsk', '.zip'}:
+                  raise SystemExit(f'Unexpected ROM, game or archive in package: {name}')
+              if path.is_absolute() or '..' in path.parts:
+                  raise SystemExit(f'Unsafe package path: {name}')
+          with ZipFile(output, 'x', compression=ZIP_DEFLATED, compresslevel=9) as package:
+              for name in sorted(files):
+                  info = ZipInfo(name, (2026, 12, 25, 10, 59, 44))
+                  info.compress_type = ZIP_DEFLATED
+                  package.writestr(info, files[name], compresslevel=9)
+          with ZipFile(output) as package:
+              if package.testzip() is not None or set(package.namelist()) != set(files):
+                  raise SystemExit('Package integrity check failed')
+              for name, content in files.items():
+                  if package.read(name) != content:
+                      raise SystemExit(f'Package content mismatch: {name}')
+          actual = hashlib.sha256(output.read_bytes()).hexdigest()
+          expected = 'ac06493eb190716f0e835cfea352e20784b6442114f15630c76a5d6afd38a082'
+          if actual != expected:
+              raise SystemExit(f'Preview differs from the verified ZIP: {actual}')
+          print(f'SHA-256: {actual}')
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zx-ospectrum-anniversary-preview
+          path: ${{ runner.temp }}/zx-ospectrum-anniversary-preview.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
