@@ -241,6 +241,7 @@
       writeModelRom(model, bytes);
       const result = window.Module._fuse_browser_select_machine(model.machine);
       if (result) throw new Error(`Fuse rechazó el modelo (código ${result}).`);
+      window.ZXMemory.modelChanged(model.key);
       currentModel = model.key;
       modelSelect.selectedIndex = modelIndex(model.key);
       updateMachineView();
@@ -349,6 +350,7 @@
       updateMachineView();
       return;
     }
+    window.ZXMemory.invalidate();
     try {
       previousRom = readCurrentRom(previous);
       window.ZXMemory.pause();
@@ -403,6 +405,7 @@
     if (!confirm(`¿Reiniciar Spectrum ${models[modelIndex(currentModel)].name}? Se perderá el estado sin guardar; la ROM local se conservará.`)) {
       return;
     }
+    window.ZXMemory.invalidate();
     const model = models[modelIndex(currentModel)];
     try {
       const bytes = readCurrentRom(model);

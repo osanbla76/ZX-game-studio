@@ -69,6 +69,7 @@
   let romSequence = 0;
   let tapeTimer = null;
   let loadSequence = 0;
+  let memoryGeneration = 0;
   const pointerKeys = new Map();
   const physicalKeys = new Map();
   const heldKeys = new Map();
@@ -345,6 +346,7 @@
       gameInput.value = '';
       return;
     }
+    memoryGeneration++;
     setStatus(fileStatus, `Cargando ${file.name}…`);
     clearInterval(tapeTimer);
     tapeTimer = null;
@@ -421,6 +423,17 @@
   }
 
   window.ZXMemory = Object.freeze({
+    get model() { return activeModel; },
+    get generation() { return memoryGeneration; },
+    get paused() { return paused; },
+    invalidate() { memoryGeneration++; },
+    modelChanged(model) {
+      if (!['48', '128', 'plus2a', 'plus3'].includes(model)) {
+        throw new Error(`Modelo Spectrum no admitido por el adaptador: ${model}`);
+      }
+      activeModel = model;
+      memoryGeneration++;
+    },
     pause() {
       if (!emulatorStarted) throw new Error('Inicia el emulador antes de pausarlo.');
       releaseAllKeys();

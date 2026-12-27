@@ -2,9 +2,11 @@
 
 (() => {
   const experience = window.ZXLocalExperience;
+  const pokesApi = window.ZXPok;
   const app = document.querySelector('main');
-  if (!app || !experience?.inspectZip || !experience?.launchGame) {
-    throw new Error('No está disponible la integración local de juegos y ZIP.');
+  if (!app || !experience?.inspectZip || !experience?.launchGame ||
+      !pokesApi?.parse || !pokesApi?.createMemoryController) {
+    throw new Error('No está disponible la integración local de juegos, ZIP y POK.');
   }
   const formats = new Set(['tap', 'tzx', 'sna', 'z80', 'szx']);
   const extension = name => name.toLowerCase().split('.').pop();
@@ -47,6 +49,31 @@
   let renderVersion = 0;
   let coverUrls = [];
   let databasePromise;
+  let memoryController;
+  const modelLabels = { '48': '48K', '128': '128K', plus2a: '+2A', plus3: '+3' };
+
+  function getMemoryController() {
+    if (!window.ZXMemory) throw new Error('Fuse no expone el adaptador ZXMemory; POKEs no disponibles.');
+    if (!memoryController) memoryController = pokesApi.createMemoryController(window.ZXMemory);
+    return memoryController;
+  }
+
+  async function saveGame(game) {
+    await transaction('readwrite', store => store.put(game));
+  }
+
+  function createModelOptions(container, name, checkedModels = []) {
+    for (const model of pokesApi.models) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.name = name;
+      input.value = model;
+      input.checked = checkedModels.includes(model);
+      label.append(input, document.createTextNode(` ${modelLabels[model]}`));
+      container.appendChild(label);
+    }
+  }
 
   function openDatabase() {
     if (!window.indexedDB) return Promise.reject(new Error('IndexedDB no está disponible.'));
@@ -147,6 +174,205 @@
           })
         );
         card.append(heading, detail, actions);
+
+        const cheatPanel = document.createElement('details');
+        cheatPanel.className = 'zx-game-cheats';
+        const cheatSummary = document.createElement('summary');
+        const cheatIcon = document.createElement('img');
+        cheatIcon.src = './assets/actions/icono trucos.png';
+        cheatIcon.alt = '';
+        const cheatLabel = document.createElement('span');
+        cheatLabel.textContent = `TRUCOS / POKEs (${game.cheats?.length || 0})`;
+        cheatSummary.append(cheatIcon, cheatLabel);
+        cheatPanel.appendChild(cheatSummary);
+        const cheatStatus = document.createElement('p');
+        cheatStatus.className = 'zx-cheat-status';
+        cheatStatus.setAttribute('role', 'status');
+        cheatStatus.setAttribute('aria-live', 'polite');
+        cheatPanel.appendChild(cheatStatus);
+
+        const importForm = document.createElement('form');
+        importForm.className = 'zx-pok-import';
+        importForm.innerHTML = '<label>Archivo POK local <input type="file" accept=".pok,text/plain" required></label>';
+        const compatibility = document.createElement('fieldset');
+        compatibility.innerHTML = '<legend>Modelos declarados compatibles</legend>';
+        createModelOptions(compatibility, `pok-model-${game.id}`);
+        const importButton = document.createElement('button');
+        importButton.type = 'submit';
+        importButton.textContent = 'Importar trucos';
+        importForm.append(compatibility, importButton);
+        importForm.addEventListener('submit', async event => {
+          event.preventDefault();
+          const input = importForm.querySelector('input[type="file"]');
+          const selected = input.files?.[0];
+          const models = [...compatibility.querySelectorAll('input:checked')].map(control => control.value);
+          if (!selected || !selected.name.toLowerCase().endsWith('.pok')) {
+            cheatStatus.textContent = 'Selecciona un archivo local con extensión .pok.';
+            return;
+          }
+          if (!models.length) {
+            cheatStatus.textContent = 'Declara al menos un modelo compatible; la compatibilidad POK no se puede inferir.';
+            return;
+          }
+          if (selected.size > 1024 * 1024) {
+            cheatStatus.textContent = 'El archivo POK supera el límite de 1 MiB.';
+            return;
+          }
+          try {
+            const parsed = pokesApi.parse(await selected.text());
+            const imported = parsed.map(trainer => ({
+              id: crypto.randomUUID(),
+              name: trainer.name,
+              source: selected.name,
+              pokes: trainer.pokes,
+              models: [...models],
+              values: {},
+              enabled: false
+            }));
+            game.cheats = [...(game.cheats || []), ...imported];
+            await saveGame(game);
+            cheatStatus.textContent = `Importados ${imported.length} trucos desde ${selected.name}.`;
+            await render();
+          } catch (error) {
+            cheatStatus.textContent = `No se pudo importar el POK: ${error.message}`;
+          }
+        });
+        cheatPanel.appendChild(importForm);
+
+        const manualForm = document.createElement('form');
+        manualForm.className = 'zx-manual-poke';
+        manualForm.innerHTML = '<h4>POKE manual</h4><label>Dirección decimal o 0xHEX <input name="address" inputmode="numeric" required></label><label>Valor 0–255 <input name="value" type="number" min="0" max="255" step="1" required></label><label>Valor original opcional <input name="original" type="number" min="0" max="255" step="1"></label><label>Modelo destino <select name="model" required></select></label><button type="submit">Guardar POKE</button>';
+        const targetSelect = manualForm.querySelector('select[name="model"]');
+        targetSelect.add(new Option('Selecciona el modelo', ''));
+        for (const model of pokesApi.models) targetSelect.add(new Option(modelLabels[model], model));
+        manualForm.addEventListener('submit', async event => {
+          event.preventDefault();
+          try {
+            const validated = pokesApi.validateManual({
+              address: manualForm.elements.address.value,
+              value: manualForm.elements.value.value,
+              original: manualForm.elements.original.value,
+              model: targetSelect.value
+            });
+            const poke = {
+              id: crypto.randomUUID(),
+              name: `POKE ${validated.address}`,
+              source: 'Manual',
+              manual: true,
+              pokes: [{ address: validated.address, value: validated.value, original: validated.original }],
+              models: [validated.model],
+              values: {},
+              enabled: false
+            };
+            game.cheats = [...(game.cheats || []), poke];
+            await saveGame(game);
+            cheatStatus.textContent = `POKE ${validated.address} guardado para ${modelLabels[validated.model]}.`;
+            await render();
+          } catch (error) {
+            cheatStatus.textContent = `POKE manual rechazado: ${error.message}`;
+          }
+        });
+        cheatPanel.appendChild(manualForm);
+
+        for (const cheat of game.cheats || []) {
+          const item = document.createElement('fieldset');
+          item.className = 'zx-cheat-item';
+          const legend = document.createElement('legend');
+          legend.textContent = cheat.name;
+          item.appendChild(legend);
+          const metadata = document.createElement('p');
+          metadata.textContent =
+            `${cheat.source || 'Manual'} · modelos: ${(cheat.models || []).map(model => modelLabels[model] || model).join(', ')}`;
+          item.appendChild(metadata);
+          const suppliedValues = {};
+          cheat.pokes.forEach((poke, index) => {
+            const row = document.createElement('p');
+            row.textContent = `${poke.address}: ${poke.value === 256 ? 'valor solicitado' : poke.value}` +
+              (poke.original === null || poke.original === undefined ? '' : ` (original ${poke.original})`);
+            if (poke.value === 256) {
+              const label = document.createElement('label');
+              label.textContent = `Valor para ${poke.address} `;
+              const input = document.createElement('input');
+              input.type = 'number';
+              input.min = '0';
+              input.max = '255';
+              input.step = '1';
+              input.value = cheat.values?.[index] ?? '';
+              input.dataset.pokeValue = String(index);
+              label.appendChild(input);
+              row.appendChild(label);
+            }
+            item.appendChild(row);
+          });
+          const toggleLabel = document.createElement('label');
+          const toggle = document.createElement('input');
+          toggle.type = 'checkbox';
+          toggle.checked = !!memoryController?.isActive(cheat.id);
+          toggleLabel.append(toggle, document.createTextNode(' Aplicar / habilitar'));
+          item.appendChild(toggleLabel);
+          if (cheat.enabled && !toggle.checked) {
+            const inactive = document.createElement('p');
+            inactive.textContent = 'Configuración guardada; actívala para aplicarla a la sesión actual.';
+            item.appendChild(inactive);
+          }
+          toggle.addEventListener('change', async () => {
+            toggle.disabled = true;
+            let appliedDuringChange = false;
+            const previousEnabled = cheat.enabled;
+            const previousValues = cheat.values;
+            try {
+              const controller = getMemoryController();
+              if (toggle.checked) {
+                for (const input of item.querySelectorAll('[data-poke-value]')) {
+                  if (input.value.trim() === '') throw new Error('Introduce un valor para cada registro M con valor 256.');
+                  suppliedValues[Number(input.dataset.pokeValue)] = Number(input.value);
+                }
+                controller.apply(cheat.id, cheat.pokes, cheat.models, suppliedValues);
+                appliedDuringChange = true;
+                cheat.values = suppliedValues;
+                cheat.enabled = true;
+                await saveGame(game);
+                cheatStatus.textContent = `POKE aplicado (${cheat.pokes.length}) a ${modelLabels[window.ZXMemory.model] || window.ZXMemory.model}.`;
+              } else {
+                const result = controller.restore(cheat.id);
+                cheat.enabled = false;
+                await saveGame(game);
+                cheatStatus.textContent = result.reason ||
+                  `Restaurados ${result.restored}; omitidos de forma segura ${result.skipped}.`;
+              }
+              await render();
+            } catch (error) {
+              let rollbackWarning = '';
+              if (appliedDuringChange) {
+                try {
+                  const result = memoryController?.restore(cheat.id);
+                  if (result?.skipped) rollbackWarning =
+                    ` La restauración segura omitió ${result.skipped} valor(es).`;
+                } catch (rollbackError) {
+                  rollbackWarning = ` Tampoco se pudo restaurar la memoria: ${rollbackError.message}.`;
+                }
+                cheat.enabled = previousEnabled;
+                cheat.values = previousValues;
+              }
+              toggle.checked = false;
+              cheatStatus.textContent = `POKE no aplicado: ${error.message}.${rollbackWarning}`;
+            } finally { toggle.disabled = false; }
+          });
+          const remove = button('Eliminar truco', async () => {
+            try {
+              const result = getMemoryController().restore(cheat.id);
+              game.cheats = game.cheats.filter(saved => saved.id !== cheat.id);
+              await saveGame(game);
+              cheatStatus.textContent = result.skipped
+                ? `Truco eliminado; ${result.skipped} valor(es) no se restauraron por seguridad.`
+                : 'Truco eliminado de este juego.';
+              await render();
+            } catch (error) { cheatStatus.textContent = `No se pudo eliminar: ${error.message}`; }
+          });
+          item.appendChild(remove);
+          cheatPanel.appendChild(item);
+        }
+        card.appendChild(cheatPanel);
         list.appendChild(card);
       }
       if (!visible.length) list.textContent = records.length
@@ -239,6 +465,15 @@
     .zx-game-card img{display:block;width:100%;height:150px;object-fit:contain;background:#090909;border-radius:7px}
     .zx-game-card h3{margin:8px 0}.zx-game-card p{color:#ccc}
     .zx-game-actions{display:flex;flex-wrap:wrap;gap:6px}.zx-game-actions button{flex:1}
+    .zx-game-cheats{margin-top:10px;padding:10px;border:1px solid #4d5966;border-radius:9px;background:#1a1d21}
+    .zx-game-cheats>summary{display:flex;align-items:center;gap:9px;font-weight:800;cursor:pointer}
+    .zx-game-cheats>summary img{width:38px;height:38px;object-fit:cover;border-radius:6px}
+    .zx-game-cheats fieldset{margin:10px 0;padding:10px;border:1px solid #4d5966;border-radius:7px}
+    .zx-game-cheats legend{font-weight:800}.zx-game-cheats label{display:inline-flex;align-items:center;gap:5px;margin:4px 8px 4px 0}
+    .zx-pok-import,.zx-manual-poke{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #394451;border-radius:8px}
+    .zx-pok-import>label,.zx-manual-poke>label{display:grid;gap:4px}
+    .zx-cheat-item p{margin:6px 0;overflow-wrap:anywhere}
+    .zx-cheat-item [data-poke-value]{width:90px}
     @media(max-width:600px){#zx-game-add,.zx-games-filters{align-items:stretch;flex-direction:column}.zx-game-actions button{min-height:44px}}
   `;
   document.head.appendChild(style);

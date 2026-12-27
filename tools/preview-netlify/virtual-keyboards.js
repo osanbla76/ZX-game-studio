@@ -373,7 +373,7 @@
     ['Captura', 'icono captura.png', 'pending'],
     ['Guardar', 'icono guardar.png', 'pending'],
     ['Cargar', 'icono cargar.png', 'load'],
-    ['Trucos', 'icono trucos.png', 'pending'],
+    ['Trucos', 'icono trucos.png', 'tricks'],
     ['Configurar', 'icono configurar.png', 'configure'],
     ['Reiniciar', 'icono reiniciar.png', 'pending'],
     ['Programa', 'icono programa.png', 'program']
@@ -404,6 +404,9 @@
     } else if (action === 'program') {
       button.addEventListener('click', () =>
         navigation.querySelector('[data-section="basic"]').click());
+    } else if (action === 'tricks') {
+      button.addEventListener('click', () =>
+        navigation.querySelector('[data-section="library"]')?.click());
     } else {
       button.setAttribute('aria-disabled', 'true');
       button.title = 'Función en preparación';

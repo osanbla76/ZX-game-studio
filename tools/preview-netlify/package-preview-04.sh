@@ -75,6 +75,7 @@ application_files = (
     'tools/preview-netlify/carcasa-ui.js',
     'tools/preview-netlify/basic-tap.js',
     'tools/preview-netlify/games-library.js',
+    'tools/preview-netlify/pokes.js',
 )
 for relative in application_files:
     source = source_root / relative
@@ -110,7 +111,9 @@ for name in ('FUSE-COPYING.txt', 'LIBSPECTRUM-COPYING.txt'):
     'Fullscreen may use an in-page fallback on browsers that restrict the Fullscreen API.\n'
     'ROM files and imported games remain on this device.\n'
     'BIBLIOTECA stores personal games and optional covers in this browser; no games are included.\n'
-    'PROGRAMAR supports named local programs; its BASIC-to-TAP syntax is limited.\n',
+    'PROGRAMAR supports named local programs; its BASIC-to-TAP syntax is limited.\n'
+    'TRUCOS imports local POK files and applies validated RAM writes to an active supported Fuse session.\n'
+    'Trainer/game compatibility must be declared by the user; it is not guaranteed. No cheats or games are bundled.\n',
     encoding='utf-8'
 )
 
@@ -131,3 +134,4 @@ node --check "$output/tools/preview-netlify/preview-redesign.js"
 node --check "$output/tools/preview-netlify/carcasa-ui.js"
 node --check "$output/tools/preview-netlify/basic-tap.js"
 node --check "$output/tools/preview-netlify/games-library.js"
+node --check "$output/tools/preview-netlify/pokes.js"

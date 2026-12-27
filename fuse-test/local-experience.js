@@ -408,6 +408,7 @@
     './tools/preview-netlify/touch-controls.js',
     './tools/preview-netlify/virtual-keyboards.js',
     './tools/preview-netlify/basic-tap.js',
+    './tools/preview-netlify/pokes.js',
     './tools/preview-netlify/games-library.js'
   ]) {
     const script = document.createElement('script');
