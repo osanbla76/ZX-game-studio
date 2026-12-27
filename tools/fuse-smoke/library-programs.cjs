@@ -85,7 +85,8 @@ async function main() {
     });
     await page.locator('#zx-game-add button').click();
     await page.locator('.zx-game-card').waitFor();
-    assert.equal(await page.locator('.zx-game-card img').count(), 1);
+    assert.equal(await page.locator('.zx-game-card').count(), 1);
+    assert.equal(await page.locator('.zx-game-card > img[alt="Carátula de Ejemplo"]').count(), 1);
     await page.locator('.zx-game-card button').nth(1).click();
     await page.locator('#zx-games-favorites').check();
     assert.equal(await page.locator('.zx-game-card').count(), 1);
