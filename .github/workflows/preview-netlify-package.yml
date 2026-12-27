@@ -10,6 +10,8 @@ on:
       - 'tools/fuse-smoke/carcasa-ui-smoke.cjs'
       - 'tools/fuse-smoke/library-programs.cjs'
       - 'tools/fuse-smoke/pokes-smoke.cjs'
+      - 'tools/fuse-smoke/pokes-review-tests.cjs'
+      - 'tools/fuse-smoke/pokes-reload-smoke.cjs'
       - 'fuse-test/fuse-browser.js'
       - 'fuse-test/local-experience.js'
       - 'index.html'
@@ -86,7 +88,8 @@ jobs:
           test "$ready" = true || { echo 'Preview 0.4 test server did not start' >&2; exit 1; }
           timeout 180s node tools/fuse-smoke/carcasa-ui-smoke.cjs
           timeout 90s node tools/fuse-smoke/library-programs.cjs
-          timeout 180s node tools/fuse-smoke/pokes-smoke.cjs
+          timeout 30s node tools/fuse-smoke/pokes-review-tests.cjs
+          timeout 90s node tools/fuse-smoke/pokes-reload-smoke.cjs
 
       - name: Create and hash downloadable ZIP
         run: |

@@ -94,10 +94,20 @@ function createZxMemoryController(memory) {
     throw new Error('El runtime no expone el adaptador ZXMemory requerido para POKEs.');
   }
   const applications = new Map();
+  const memoryCells = new Map();
   const currentModel = () => String(memory.model);
   const generation = () => Number(memory.generation);
 
+  function discardStaleApplications() {
+    if ([...applications.values()].some(applied =>
+      applied.model !== currentModel() || applied.generation !== generation())) {
+      applications.clear();
+      memoryCells.clear();
+    }
+  }
+
   function isActive(id) {
+    discardStaleApplications();
     const applied = applications.get(id);
     return !!applied && applied.model === currentModel() && applied.generation === generation();
   }
@@ -121,8 +131,8 @@ function createZxMemoryController(memory) {
     if (!targetModels.includes(activeModel)) {
       throw new Error(`Este truco no está marcado como compatible con Spectrum ${activeModel}.`);
     }
+    discardStaleApplications();
     if (isActive(id)) throw new Error('El truco ya está aplicado en esta sesión.');
-    applications.delete(id);
 
     return withPause(() => {
       const epoch = generation();
@@ -135,12 +145,22 @@ function createZxMemoryController(memory) {
         if (bank === null) {
           throw new Error(`La dirección ${address} pertenece a ROM o no es RAM escribible.`);
         }
-        const original = memory.read(address);
+        const key = String(address);
+        const cell = memoryCells.get(key);
+        const actual = memory.read(address);
+        if (cell && (cell.bank !== bank || cell.model !== activeModel ||
+            cell.generation !== epoch ||
+            cell.layers.at(-1)?.value !== actual)) {
+          throw new Error(`La memoria de la dirección ${address} cambió fuera del administrador de POKEs.`);
+        }
         if (poke.original !== null && poke.original !== undefined &&
-            zxPokNumber(poke.original, 'Valor original', 255) !== original) {
+            zxPokNumber(poke.original, 'Valor original', 255) !== actual) {
           throw new Error(`El valor original de la dirección ${address} no coincide; no se aplicó ningún POKE.`);
         }
-        return { address, value: requested, original, bank, model: activeModel, generation: epoch };
+        return {
+          key, address, value: requested, previousValue: actual,
+          original: cell?.original ?? actual, bank, model: activeModel, generation: epoch
+        };
       });
 
       const written = [];
@@ -150,13 +170,34 @@ function createZxMemoryController(memory) {
           written.push(entry);
         }
       } catch (error) {
+        let rollbackError = null;
         for (const entry of written.reverse()) {
-          if (memory.mappedRamBank(entry.address) === entry.bank &&
-              memory.read(entry.address) === entry.value) {
-            memory.write(entry.address, entry.original);
+          try {
+            if (memory.mappedRamBank(entry.address) === entry.bank &&
+                memory.read(entry.address) === entry.value) {
+              memory.write(entry.address, entry.previousValue);
+            }
+          } catch (failure) {
+            rollbackError ||= failure;
           }
         }
+        if (rollbackError) {
+          throw new AggregateError([error, rollbackError], 'Falló la escritura POK y también su reversión segura.');
+        }
         throw error;
+      }
+      for (const entry of prepared) {
+        let cell = memoryCells.get(entry.key);
+        if (!cell) {
+          cell = {
+            address: entry.address, bank: entry.bank, model: activeModel,
+            generation: epoch, original: entry.original, layers: []
+          };
+          memoryCells.set(entry.key, cell);
+        }
+        const layer = { id, value: entry.value };
+        cell.layers.push(layer);
+        entry.layer = layer;
       }
       applications.set(id, { model: activeModel, generation: epoch, entries: prepared });
       return prepared.length;
@@ -164,24 +205,73 @@ function createZxMemoryController(memory) {
   }
 
   function restore(id) {
+    discardStaleApplications();
     const applied = applications.get(id);
     if (!applied) return { restored: 0, skipped: 0, reason: 'No hay POKEs activos en esta sesión.' };
-    if (applied.model !== currentModel() || applied.generation !== generation()) {
-      applications.delete(id);
-      return { restored: 0, skipped: applied.entries.length,
-        reason: 'El juego, el modelo o el estado de Fuse cambió; se omitió la restauración segura.' };
-    }
     const result = withPause(() => {
       let restored = 0;
       let skipped = 0;
+      const byCell = new Map();
       for (const entry of applied.entries) {
-        if (memory.mappedRamBank(entry.address) !== entry.bank ||
-            memory.read(entry.address) !== entry.value) {
-          skipped++;
+        if (!byCell.has(entry.key)) byCell.set(entry.key, []);
+        byCell.get(entry.key).push(entry);
+      }
+      const plans = [];
+      const invalid = [];
+      for (const [key, entries] of byCell) {
+        const cell = memoryCells.get(key);
+        if (!cell) {
+          skipped += entries.length;
           continue;
         }
-        memory.write(entry.address, entry.original);
-        restored++;
+        const top = cell.layers.at(-1);
+        if (memory.mappedRamBank(cell.address) !== cell.bank ||
+            memory.read(cell.address) !== top?.value) {
+          skipped += entries.length;
+          invalid.push(key);
+          continue;
+        }
+        const removingTop = top.id === id;
+        const remaining = cell.layers.filter(layer => layer.id !== id);
+        plans.push({
+          key, cell, entries, remaining,
+          writeValue: removingTop ? (remaining.at(-1)?.value ?? cell.original) : null
+        });
+      }
+      const written = [];
+      try {
+        for (const plan of plans) {
+          if (plan.writeValue === null) continue;
+          const previousValue = memory.read(plan.cell.address);
+          memory.write(plan.cell.address, plan.writeValue);
+          written.push({
+            address: plan.cell.address, bank: plan.cell.bank,
+            previousValue, appliedValue: plan.writeValue
+          });
+        }
+      } catch (error) {
+        let rollbackError = null;
+        for (const entry of written.reverse()) {
+          try {
+            if (memory.mappedRamBank(entry.address) === entry.bank &&
+                memory.read(entry.address) === entry.appliedValue) {
+              memory.write(entry.address, entry.previousValue);
+            }
+          } catch (failure) {
+            rollbackError ||= failure;
+          }
+        }
+        if (rollbackError) {
+          throw new AggregateError([error, rollbackError], 'Falló la restauración POK y también su reversión segura.');
+        }
+        throw error;
+      }
+      for (const key of invalid) memoryCells.delete(key);
+      for (const plan of plans) {
+        plan.cell.layers = plan.remaining;
+        if (plan.cell.layers.length) memoryCells.set(plan.key, plan.cell);
+        else memoryCells.delete(plan.key);
+        restored += plan.entries.length;
       }
       return { restored, skipped };
     });
