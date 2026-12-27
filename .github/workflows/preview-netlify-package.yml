@@ -40,7 +40,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: zx-ospectrum-preview-0.1
-          run-id: 50338753435
+          run-id: 51617452620
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/preview-source
 
@@ -136,7 +136,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: zx-ospectrum-preview-0.1
-          run-id: 50338753435
+          run-id: 51617452620
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/evaluation-source
 

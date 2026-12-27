@@ -20,7 +20,7 @@ import sys
 import zipfile
 
 archive_path, source_root, output_path = map(Path, sys.argv[1:])
-expected_sha = '39bf0592ccfba29122aff02f5d432c36bc3632a21b783007029b4108ede43f56'
+expected_sha = '3ce35df13fd7648373bb350abd91e296ddb06fa39e342b8d726d5b4778dcb722'
 if hashlib.sha256(archive_path.read_bytes()).hexdigest() != expected_sha:
     raise SystemExit('Verified Preview 0.1 runtime archive hash mismatch')
 

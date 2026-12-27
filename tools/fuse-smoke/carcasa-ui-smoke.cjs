@@ -204,7 +204,7 @@ async function main() {
       ZXMemory.pause();
       try { return ZXMemory.read(0x9004) === marker; }
       finally { ZXMemory.resume(); }
-    }, 0xa2, { timeout: 30000 });
+    }, 0xa2, { timeout: 30000, polling: 100 });
 
     await page.locator('#model').selectOption({ index: 1 });
     await page.locator('#zx-rom-switch-file').waitFor({ state: 'visible' });
@@ -233,7 +233,7 @@ async function main() {
       ZXMemory.pause();
       try { return ZXMemory.read(0x9004) === 0xa3; }
       finally { ZXMemory.resume(); }
-    }, null, { timeout: 30000 });
+    }, null, { timeout: 30000, polling: 100 });
 
     await page.evaluate(() => {
       ZXMemory.pause();
@@ -245,7 +245,7 @@ async function main() {
       ZXMemory.pause();
       try { return ZXMemory.read(0x9004) === 0xa3; }
       finally { ZXMemory.resume(); }
-    }, null, { timeout: 30000 });
+    }, null, { timeout: 30000, polling: 100 });
     assert.equal(await page.locator('#model').inputValue(), 'ZX Spectrum +3');
 
     await page.evaluate(() => {
@@ -280,12 +280,14 @@ async function main() {
       name: 'carcasa-game.zip', mimeType: 'application/zip', buffer: archive
     });
     await page.waitForFunction(() => !document.getElementById('zx-zip-controls').hidden);
+    assert.match(await page.locator('#zx-zip-status').textContent(), /Se encontró/);
     await page.locator('#zx-zip-load').click();
     await page.waitForFunction(() =>
       document.getElementById('fileStatus').textContent === 'Cargado en Fuse: carcasa.tap',
     null, { timeout: 15000 });
-    assert.match(await page.locator('#zx-zip-status').textContent(), /Se encontró/);
-    assert.match(await page.locator('.zx-drive-label').textContent(), /Cassette/);
+    assert.match(await page.locator('#zx-zip-status').textContent(), /Cargando desde ZIP/);
+    assert.equal(await page.locator('.zx-drive, #zx-medium-toggle').count(), 0,
+      'ZIP loading does not restore a cassette or disk indicator');
     assert.deepEqual(errors, [], 'no browser runtime errors');
     assert.deepEqual(dialogs, expectedDialogs, 'only expected switch/RESET confirmations are accepted');
     console.log('Carcasa responsive layouts, CRT, model media, safe model switch/reset, multitouch and ZIP TAP loading passed.');
