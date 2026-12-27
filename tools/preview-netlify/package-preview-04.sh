@@ -74,6 +74,7 @@ application_files = (
     'tools/preview-netlify/preview-redesign.js',
     'tools/preview-netlify/carcasa-ui.js',
     'tools/preview-netlify/basic-tap.js',
+    'tools/preview-netlify/games-library.js',
 )
 for relative in application_files:
     source = source_root / relative
@@ -107,7 +108,9 @@ for name in ('FUSE-COPYING.txt', 'LIBSPECTRUM-COPYING.txt'):
     'DSK loading is disabled and not claimed as supported. Native Kempston remains disabled.\n'
     'Run over HTTPS with cross-origin isolation headers; do not open index.html via file://.\n'
     'Fullscreen may use an in-page fallback on browsers that restrict the Fullscreen API.\n'
-    'ROM files and imported games remain on this device.\n',
+    'ROM files and imported games remain on this device.\n'
+    'BIBLIOTECA stores personal games and optional covers in this browser; no games are included.\n'
+    'PROGRAMAR supports named local programs; its BASIC-to-TAP syntax is limited.\n',
     encoding='utf-8'
 )
 
@@ -127,3 +130,4 @@ node --check "$output/tools/preview-netlify/virtual-keyboards.js"
 node --check "$output/tools/preview-netlify/preview-redesign.js"
 node --check "$output/tools/preview-netlify/carcasa-ui.js"
 node --check "$output/tools/preview-netlify/basic-tap.js"
+node --check "$output/tools/preview-netlify/games-library.js"

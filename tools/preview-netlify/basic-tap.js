@@ -18,8 +18,15 @@ function basicTapTokenize(text) {
     const rest = statement.slice(command.length).trim();
     const body = [tokens[command]];
     if (command === 'PRINT') {
-      if (!/^"[\x20-\x7e]*"$/.test(rest)) throw new Error('PRINT solo admite texto ASCII entre comillas');
-      for (const character of rest) body.push(character.charCodeAt(0));
+      if (/^"[\x20-\x7e]*"$/.test(rest)) {
+        for (const character of rest) body.push(character.charCodeAt(0));
+      } else if (/^\d{1,5}$/.test(rest) && Number(rest) <= 65535) {
+        const value = Number(rest);
+        for (const character of rest) body.push(character.charCodeAt(0));
+        body.push(14, 0, 0, value & 255, value >> 8, 0);
+      } else if (rest) {
+        throw new Error('PRINT admite texto ASCII entre comillas o un entero entre 0 y 65535');
+      }
     } else if (command === 'GO TO') {
       if (!/^\d{1,4}$/.test(rest) || Number(rest) > 9999) throw new Error('GO TO requiere destino 0-9999');
       for (const character of rest) body.push(character.charCodeAt(0));
@@ -224,6 +231,60 @@ if (typeof window !== 'undefined') {
     toolbar.prepend(saveLocal, loadLocal);
     toolbar.appendChild(backButton);
 
+    const programManager = document.createElement('div');
+    programManager.className = 'zx-basic-programs';
+    programManager.innerHTML = '<label>Nombre del programa <input id="zx-program-name" maxlength="80"></label><label>Programas guardados <select id="zx-program-list"></select></label><button id="zx-program-save" type="button">Guardar con nombre</button><button id="zx-program-load" type="button">Cargar seleccionado</button><button id="zx-program-delete" type="button">Eliminar seleccionado</button>';
+    toolbar.appendChild(programManager);
+    const programName = programManager.querySelector('#zx-program-name');
+    const programList = programManager.querySelector('#zx-program-list');
+    const prefix = 'zx-ospectrum-program:';
+    function refreshPrograms(selected = '') {
+      const names = [];
+      for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(prefix)) names.push(key.slice(prefix.length));
+      }
+      names.sort((a, b) => a.localeCompare(b, 'es'));
+      programList.replaceChildren(...names.map(name => new Option(name, name)));
+      if (selected && names.includes(selected)) programList.value = selected;
+    }
+    programManager.querySelector('#zx-program-save').addEventListener('click', () => {
+      try {
+        const name = programName.value.trim();
+        if (!name) throw new Error('Indica el nombre del programa.');
+        if (localStorage.getItem(prefix + name) !== null &&
+            !confirm(`¿Sobrescribir el programa ${name}?`)) return;
+        localStorage.setItem(prefix + name, code.value);
+        refreshPrograms(name);
+        status.textContent = `Programa guardado: ${name}.`;
+      } catch (error) { status.textContent = `No se pudo guardar: ${error.message}`; }
+    });
+    programManager.querySelector('#zx-program-load').addEventListener('click', () => {
+      try {
+        const name = programList.value;
+        if (!name) throw new Error('Selecciona un programa guardado.');
+        const source = localStorage.getItem(prefix + name);
+        if (source === null) throw new Error('El programa ya no existe.');
+        code.value = source;
+        code.dispatchEvent(new Event('input', { bubbles: true }));
+        programName.value = name;
+        status.textContent = `Programa cargado: ${name}.`;
+      } catch (error) { status.textContent = `No se pudo cargar: ${error.message}`; }
+    });
+    programManager.querySelector('#zx-program-delete').addEventListener('click', () => {
+      try {
+        const name = programList.value;
+        if (!name) throw new Error('Selecciona un programa guardado.');
+        if (!confirm(`¿Eliminar el programa ${name}?`)) return;
+        localStorage.removeItem(prefix + name);
+        refreshPrograms();
+        status.textContent = `Programa eliminado: ${name}.`;
+      } catch (error) { status.textContent = `No se pudo eliminar: ${error.message}`; }
+    });
+    try { refreshPrograms(); } catch (error) {
+      status.textContent = `No se pudieron consultar los programas guardados: ${error.message}`;
+    }
+
     const workspace = document.createElement('div');
     workspace.className = 'zx-basic-workspace zx-crt-soft';
     code.before(workspace);
@@ -266,6 +327,8 @@ if (typeof window !== 'undefined') {
       .zx-basic-toolbar{align-items:center}
       .zx-basic-toolbar button[data-basic-action]{display:flex;align-items:center;gap:9px;min-height:51px;background:linear-gradient(#363636,#111);color:#fff;border:1px solid #666;border-radius:7px;box-shadow:inset 0 2px 2px #ffffff40,inset 0 -4px 4px #0009,0 4px 0 #080808,0 7px 10px #0006;font-weight:900}
       .zx-basic-toolbar button[data-basic-action] img{width:40px;height:40px;object-fit:cover;border-radius:6px}
+      .zx-basic-programs{display:flex;flex-direction:column;gap:7px;min-width:0;width:100%}
+      .zx-basic-programs label{display:grid;gap:4px}.zx-basic-programs input,.zx-basic-programs select{min-width:0;max-width:100%}
       @media(min-width:901px){
         #basic{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,220px);gap:10px;align-items:start}
         #basic>h2,#basic>p{grid-column:1/-1}

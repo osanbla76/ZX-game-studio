@@ -321,7 +321,7 @@
   const navigationItems = [
     { label: 'JUGAR', icon: 'icono JUGAR.jpg', section: 'play' },
     { label: 'PROGRAMAR', icon: 'icono PROGRAMAR.jpg', section: 'basic' },
-    { label: 'BIBLIOTECA', icon: 'icono BIBLIOTECA.jpg' },
+    { label: 'BIBLIOTECA', icon: 'icono BIBLIOTECA.jpg', section: 'library' },
     { label: 'DEPURAR', icon: 'icono DEPURAR.jpg' },
     { label: 'ESQUEMÁTICOS', icon: 'icono ESQUEMATICOS.jpg' },
     { label: 'IA', icon: 'icono IA.jpg' },
@@ -342,7 +342,7 @@
       button.dataset.section = item.section;
       if (item.section === 'play') button.classList.add('active');
       button.addEventListener('click', () => {
-        document.querySelectorAll('#play,#basic,#about').forEach(section =>
+        document.querySelectorAll('#play,#basic,#about,#library').forEach(section =>
           section.classList.toggle('hidden', section.id !== item.section));
         navigation.querySelectorAll('button').forEach(navItem =>
           navItem.classList.toggle('active', navItem === button));

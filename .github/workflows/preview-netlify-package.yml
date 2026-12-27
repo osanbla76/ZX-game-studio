@@ -8,6 +8,7 @@ on:
       - '.github/workflows/preview-netlify-package.yml'
       - 'tools/preview-netlify/**'
       - 'tools/fuse-smoke/carcasa-ui-smoke.cjs'
+      - 'tools/fuse-smoke/library-programs.cjs'
       - 'fuse-test/local-experience.js'
       - 'index.html'
       - 'manifest.webmanifest'
@@ -82,6 +83,7 @@ jobs:
           done
           test "$ready" = true || { echo 'Preview 0.4 test server did not start' >&2; exit 1; }
           timeout 180s node tools/fuse-smoke/carcasa-ui-smoke.cjs
+          timeout 90s node tools/fuse-smoke/library-programs.cjs
 
       - name: Create and hash downloadable ZIP
         run: |
@@ -165,6 +167,7 @@ jobs:
                   'index.html', '_headers', 'sw.js', 'fuse-test/fuse-browser.js',
                   'fuse-test/runtime/fuse.js', 'fuse-test/runtime/fuse.wasm',
                   'fuse-test/runtime/fuse.data', 'tools/preview-netlify/basic-tap.js',
+                  'tools/preview-netlify/games-library.js',
                   *(f'assets/program/{name}.png' for name in
                     ('save', 'load', 'export', 'run', 'escape', 'back'))
               }

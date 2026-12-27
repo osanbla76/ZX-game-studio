@@ -63,6 +63,13 @@
   programButton.addEventListener('click', () =>
     document.querySelector('[data-section="basic"]')?.click());
   toolbar.appendChild(programButton);
+  const libraryButton = document.createElement('button');
+  libraryButton.type = 'button';
+  libraryButton.id = 'zx-library-landscape';
+  libraryButton.textContent = 'BIBLIOTECA';
+  libraryButton.addEventListener('click', () =>
+    document.querySelector('[data-section="library"]')?.click());
+  toolbar.appendChild(libraryButton);
   const crtModes = [
     { key: 'off', label: 'NO' },
     { key: 'soft', label: 'SUAVE' },
@@ -440,7 +447,7 @@
     .zx-machine-model select{max-width:min(44vw,260px)}
     .zx-machine-image{height:42px;width:82px;object-fit:contain;background:#080808;border:1px solid #444;border-radius:6px}
     #zx-reset,#zx-crt-mode{font-weight:800}
-    #zx-program-landscape{display:none}
+    #zx-program-landscape,#zx-library-landscape{display:none}
     .zx-rom-switch-dialog{position:fixed;z-index:20000;inset:0;display:grid;place-items:center;padding:18px;background:#000b}
     .zx-rom-switch-dialog[hidden]{display:none!important}
     .zx-rom-switch-card{width:min(100%,440px);padding:20px;border:1px solid #777;border-radius:14px;background:#171717;box-shadow:0 20px 60px #000}
@@ -530,8 +537,8 @@
       footer{display:none}
     }
     @media(max-width:900px) and (orientation:landscape) and (max-height:650px){
-      #zx-program-landscape{display:inline-block}
-      body:has(#basic:not(.hidden))>header{display:block}
+      #zx-program-landscape,#zx-library-landscape{display:inline-block}
+      body:has(#basic:not(.hidden))>header,body:has(#library:not(.hidden))>header{display:block}
     }
     @media(prefers-reduced-motion:reduce){
       #play #joystickPanel .pad,#play #joystickPanel .zx-action-pad{transition:none}

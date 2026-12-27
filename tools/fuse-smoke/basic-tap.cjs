@@ -62,6 +62,16 @@ function inspect(tap, startLine) {
 }
 
 inspect(context.window.ZXBasicTap.build(editor.value), 32768);
+for (const [source, expected] of [
+  ['10 PRINT', [0, 10, 2, 0, 245, 13]],
+  ['10 PRINT 0', [0, 10, 9, 0, 245, 48, 14, 0, 0, 0, 0, 0, 13]],
+  ['10 PRINT 65535', [0, 10, 13, 0, 245, 54, 53, 53, 51, 53, 14, 0, 0, 255, 255, 0, 13]]
+]) {
+  const tap = context.window.ZXBasicTap.build(source);
+  assert.deepEqual(Array.from(tap.slice(24, -1)), expected);
+}
+assert.throws(() => context.window.ZXBasicTap.build('10 PRINT 65536'));
+assert.throws(() => context.window.ZXBasicTap.build('10 PRINT 1+2'));
 assert.throws(() => context.window.ZXBasicTap.build('10 INPUT A'));
 assert.ok(button);
 button.click();

@@ -393,12 +393,22 @@
     }
   });
 
-  window.ZXLocalExperience = Object.freeze({ isAnniversary });
+  window.ZXLocalExperience = Object.freeze({
+    isAnniversary,
+    inspectZip,
+    launchGame(name, bytes) {
+      if (!(bytes instanceof Uint8Array)) throw new TypeError('Los datos del juego deben ser bytes.');
+      const filename = name.split('/').pop();
+      if (!filename) throw new Error('El juego no tiene un nombre de archivo válido.');
+      assignFile(gameInput, new File([bytes], filename, { type: 'application/octet-stream' }));
+    }
+  });
 
   for (const source of [
     './tools/preview-netlify/touch-controls.js',
     './tools/preview-netlify/virtual-keyboards.js',
-    './tools/preview-netlify/basic-tap.js'
+    './tools/preview-netlify/basic-tap.js',
+    './tools/preview-netlify/games-library.js'
   ]) {
     const script = document.createElement('script');
     script.src = source;
