@@ -172,6 +172,111 @@ if (typeof window !== 'undefined') {
       document.querySelector('[data-section="play"], [data-tab="play"]')?.click();
     });
     toolbar.append(validateButton, exportButton, sendButton, escapeButton);
+
+    const savedKey = 'zx-ospectrum-saved-basic';
+    const saveLocal = document.createElement('button');
+    saveLocal.type = 'button';
+    saveLocal.addEventListener('click', () => {
+      try {
+        localStorage.setItem(savedKey, code.value);
+        status.textContent = 'Programa guardado en este navegador.';
+      } catch (error) {
+        status.textContent = `No se pudo guardar el programa: ${error.message}`;
+      }
+    });
+    const loadLocal = document.createElement('button');
+    loadLocal.type = 'button';
+    loadLocal.addEventListener('click', () => {
+      try {
+        const saved = localStorage.getItem(savedKey);
+        if (saved === null) {
+          status.textContent = 'No hay un programa guardado en este navegador.';
+          return;
+        }
+        code.value = saved;
+        code.dispatchEvent(new Event('input', { bubbles: true }));
+        status.textContent = 'Programa cargado desde este navegador.';
+      } catch (error) {
+        status.textContent = `No se pudo cargar el programa: ${error.message}`;
+      }
+    });
+    const backButton = document.createElement('button');
+    backButton.type = 'button';
+    backButton.addEventListener('click', () => {
+      document.querySelector('[data-section="play"], [data-tab="play"]')?.click();
+    });
+    const illustrate = (button, action, label) => {
+      button.dataset.basicAction = action;
+      const icon = document.createElement('img');
+      icon.src = `./assets/program/${action}.png`;
+      icon.alt = '';
+      const caption = document.createElement('span');
+      caption.textContent = label;
+      button.replaceChildren(icon, caption);
+    };
+    illustrate(saveLocal, 'save', 'GUARDAR');
+    illustrate(loadLocal, 'load', 'CARGAR');
+    illustrate(document.getElementById('save'), 'export', 'EXPORTAR .BAS');
+    illustrate(sendButton, 'run', 'EJECUTAR');
+    illustrate(escapeButton, 'escape', 'ESCAPE');
+    illustrate(backButton, 'back', 'VOLVER');
+    toolbar.classList.add('zx-basic-toolbar');
+    toolbar.prepend(saveLocal, loadLocal);
+    toolbar.appendChild(backButton);
+
+    const workspace = document.createElement('div');
+    workspace.className = 'zx-basic-workspace zx-crt-soft';
+    code.before(workspace);
+    workspace.appendChild(code);
+    const crtButton = document.createElement('button');
+    crtButton.type = 'button';
+    crtButton.id = 'zx-basic-crt-mode';
+    const modes = [
+      { key: 'soft', label: 'SUAVE' },
+      { key: 'authentic', label: 'AUTÉNTICO' },
+      { key: 'off', label: 'NO' }
+    ];
+    let mode = 0;
+    function updateCrt() {
+      workspace.classList.remove('zx-crt-soft', 'zx-crt-authentic', 'zx-crt-off');
+      workspace.classList.add(`zx-crt-${modes[mode].key}`);
+      crtButton.textContent = `CRT: ${modes[mode].label}`;
+      crtButton.setAttribute('aria-label', `Modo CRT ${modes[mode].label}. Activar siguiente modo.`);
+    }
+    crtButton.addEventListener('click', () => {
+      mode = (mode + 1) % modes.length;
+      updateCrt();
+    });
+    updateCrt();
+    toolbar.appendChild(crtButton);
+    const description = basic.querySelector('p.muted');
+    if (description) description.textContent =
+      'Edita Sinclair BASIC y envía el subconjunto compatible a Fuse como TAP.';
+    const style = document.createElement('style');
+    style.textContent = `
+      #basic{background:repeating-linear-gradient(93deg,#101010 0 2px,#141414 3px 5px);border:2px solid #4c4c4c;border-radius:18px;box-shadow:inset 0 3px 6px #7774,0 15px 45px #0009}
+      #basic:before{margin:0 0 16px}
+      .zx-basic-workspace{position:relative;isolation:isolate;overflow:hidden;border:8px solid #17191b;border-radius:22px;background:#c3c3c3;box-shadow:0 0 0 2px #55585a,0 0 0 7px #0a0b0d,0 11px 20px #0009}
+      .zx-basic-workspace:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:13px;background:linear-gradient(140deg,#ffffff1c,transparent 22%,transparent 85%,#0000001a);box-shadow:inset 6px 7px 12px #ffffff0f,inset -8px -8px 15px #0000001f}
+      .zx-basic-workspace:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3}
+      .zx-basic-workspace.zx-crt-soft:after{background:#ffffff17;box-shadow:inset 0 0 35px #0002}
+      .zx-basic-workspace.zx-crt-soft #code{filter:blur(.85px) contrast(.9);text-shadow:0 0 1.2px #0006}
+      .zx-basic-workspace.zx-crt-authentic:after{background:repeating-linear-gradient(transparent 0 2px,#0004 3px);box-shadow:inset 0 0 50px #0006}
+      .zx-basic-workspace #code{display:block;position:relative;width:100%;min-height:420px;resize:vertical;margin:0;padding:12px;border:0;border-radius:0;background:transparent;color:#111;caret-color:#1646ec;font:900 19px/1.4 monospace}
+      .zx-basic-toolbar{align-items:center}
+      .zx-basic-toolbar button[data-basic-action]{display:flex;align-items:center;gap:9px;min-height:51px;background:linear-gradient(#363636,#111);color:#fff;border:1px solid #666;border-radius:7px;box-shadow:inset 0 2px 2px #ffffff40,inset 0 -4px 4px #0009,0 4px 0 #080808,0 7px 10px #0006;font-weight:900}
+      .zx-basic-toolbar button[data-basic-action] img{width:40px;height:40px;object-fit:cover;border-radius:6px}
+      @media(min-width:901px){
+        #basic{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,220px);gap:10px;align-items:start}
+        #basic>h2,#basic>p{grid-column:1/-1}
+        .zx-basic-workspace{grid-column:1;grid-row:3}
+        .zx-basic-toolbar{grid-column:2;grid-row:3;display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;margin:0;padding:10px 8px;background:#242424;border:1px solid #555;border-radius:11px}
+        .zx-basic-toolbar label,.zx-basic-toolbar input{max-width:100%;min-width:0}
+      }
+      @media(max-width:600px){#basic{border-radius:10px;padding:8px}.zx-basic-workspace{border-width:4px;border-radius:14px}.zx-basic-workspace #code{font-size:16px;min-height:320px}.zx-basic-toolbar button[data-basic-action]{flex:1 1 43%;min-width:0}}
+    `;
+    document.head.appendChild(style);
+
     document.addEventListener('keydown', event => {
       if (!returningToEditor || event.code !== 'Escape' ||
           document.getElementById('play')?.classList.contains('hidden') ||

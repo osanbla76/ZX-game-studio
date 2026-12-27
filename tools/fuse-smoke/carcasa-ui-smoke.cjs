@@ -130,12 +130,58 @@ async function main() {
     await page.locator('#zx-crt-mode').click();
     assert.equal(await page.locator('#play .screen').getAttribute('class')
       .then(value => value.includes('zx-crt-soft')), true, 'SOFT CRT mode is the default');
-    await page.locator('#model').selectOption({ index: 1 });
-    assert.match(await page.locator('.zx-drive-label').textContent(), /Disco 3″.*DSK no habilitado/);
-    await page.locator('#zx-medium-toggle').click();
-    assert.match(await page.locator('.zx-drive-label').textContent(), /Cassette/);
+    for (const [index, model] of [[0, '+2A'], [1, '+3'], [2, '48K'], [3, '128K']]) {
+      await page.locator('#model').selectOption({ index });
+      const image = page.locator('.zx-machine-image');
+      assert.equal(await image.getAttribute('alt'), `Teclado original Spectrum ${model}`);
+      await page.waitForFunction(() => {
+        const image = document.querySelector('.zx-machine-image');
+        return image.complete && image.naturalWidth > 0;
+      });
+    }
+    assert.equal(await page.locator('.zx-drive, #zx-medium-toggle').count(), 0,
+      'model panel has no cassette or disk indicator');
     await page.locator('#model').selectOption({ index: 2 });
-    assert.match(await page.locator('.zx-drive-label').textContent(), /Cassette/);
+
+    await page.locator('[data-section="basic"]').click();
+    await page.locator('#zx-basic-crt-mode').waitFor();
+    assert.equal(await page.locator('#play').isHidden(), true, 'PROGRAMAR does not overlap JUGAR');
+    for (const action of ['save', 'load', 'export', 'run', 'escape', 'back']) {
+      const icon = page.locator(`[data-basic-action="${action}"] img`);
+      await icon.waitFor({ state: 'visible' });
+      await page.waitForFunction(name => {
+        const image = document.querySelector(`[data-basic-action="${name}"] img`);
+        return image.complete && image.naturalWidth > 0;
+      }, action);
+    }
+    for (const mode of ['authentic', 'off', 'soft']) {
+      await page.locator('#zx-basic-crt-mode').click();
+      assert.equal(await page.locator('.zx-basic-workspace').evaluate(
+        (element, expected) => element.classList.contains(`zx-crt-${expected}`), mode), true);
+    }
+    for (const [width, height] of [[375, 667], [844, 390], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      assert.equal(await page.evaluate(() =>
+        document.documentElement.scrollWidth <= document.documentElement.clientWidth), true,
+      `${width}x${height}: PROGRAMAR horizontal overflow`);
+      if (width === 844) {
+        await page.locator('[data-basic-action="back"]').click();
+        await page.locator('#zx-program-landscape').click();
+        assert.equal(await page.locator('#basic').isVisible(), true,
+          'PROGRAMAR remains accessible in landscape');
+      }
+    }
+    await page.locator('#code').fill('10 PRINT "UI TEST"\n20 STOP');
+    await page.locator('[data-basic-action="save"]').click();
+    await page.locator('#code').fill('10 STOP');
+    await page.locator('[data-basic-action="load"]').click();
+    assert.equal(await page.locator('#code').inputValue(), '10 PRINT "UI TEST"\n20 STOP');
+    await page.locator('[data-basic-action="back"]').click();
+    await page.locator('[data-section="basic"]').click();
+    assert.equal(await page.locator('#code').inputValue(), '10 PRINT "UI TEST"\n20 STOP',
+      'source is preserved when switching views');
+    await page.locator('[data-basic-action="escape"]').click();
+    assert.equal(await page.locator('#basic').isHidden(), true);
 
     await page.evaluate(() => {
       const play = document.getElementById('play');

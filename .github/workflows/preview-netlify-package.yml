@@ -116,7 +116,7 @@ jobs:
           retention-days: 90
 
   evaluation:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/copilot/fuse-48k-consolidated' }}
+    if: ${{ github.ref == 'refs/heads/copilot/fuse-48k-consolidated' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[no package]'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -147,15 +147,15 @@ jobs:
           bash tools/preview-netlify/package-preview-04.sh \
             "$RUNNER_TEMP/evaluation-source/zx-ospectrum-preview-0.1.zip" \
             "$RUNNER_TEMP/evaluation"
-          printf '\nZX OSpectrum 0.7.3 - Evaluation\nNot a fully validated release. BASIC support is limited; verify execution with your own legally obtained ROM.\n' \
+          printf '\nZX OSpectrum 0.7.4 - Evaluation\nNot a fully validated release. BASIC support is limited; verify execution with your own legally obtained ROM.\n' \
             >> "$RUNNER_TEMP/evaluation/README-PREVIEW-0.4.txt"
 
       - name: Verify and hash evaluation ZIP
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/evaluation"
-          zip -q -r "$RUNNER_TEMP/zx-ospectrum-0.7.3-evaluation.zip" .
-          python3 - "$RUNNER_TEMP/zx-ospectrum-0.7.3-evaluation.zip" <<'PY'
+          zip -q -r "$RUNNER_TEMP/zx-ospectrum-0.7.4-evaluation.zip" .
+          python3 - "$RUNNER_TEMP/zx-ospectrum-0.7.4-evaluation.zip" <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
           import sys
@@ -164,7 +164,9 @@ jobs:
               required = {
                   'index.html', '_headers', 'sw.js', 'fuse-test/fuse-browser.js',
                   'fuse-test/runtime/fuse.js', 'fuse-test/runtime/fuse.wasm',
-                  'fuse-test/runtime/fuse.data', 'tools/preview-netlify/basic-tap.js'
+                  'fuse-test/runtime/fuse.data', 'tools/preview-netlify/basic-tap.js',
+                  *(f'assets/program/{name}.png' for name in
+                    ('save', 'load', 'export', 'run', 'escape', 'back'))
               }
               if archive.testzip() is not None or not required.issubset(names):
                   raise SystemExit('Evaluation ZIP is corrupt or missing required files')
@@ -172,15 +174,15 @@ jobs:
               if any(Path(name).suffix.lower() in forbidden for name in names):
                   raise SystemExit('Evaluation ZIP contains a ROM, game or nested archive')
           PY
-          sha256sum "$RUNNER_TEMP/zx-ospectrum-0.7.3-evaluation.zip" \
-            > "$RUNNER_TEMP/zx-ospectrum-0.7.3-evaluation.zip.sha256"
+          sha256sum "$RUNNER_TEMP/zx-ospectrum-0.7.4-evaluation.zip" \
+            > "$RUNNER_TEMP/zx-ospectrum-0.7.4-evaluation.zip.sha256"
 
       - name: Upload evaluation artifact (no deployment)
         uses: actions/upload-artifact@v4
         with:
-          name: zx-ospectrum-0.7.3-evaluation
+          name: zx-ospectrum-0.7.4-evaluation
           path: |
-            ${{ runner.temp }}/zx-ospectrum-0.7.3-evaluation.zip
-            ${{ runner.temp }}/zx-ospectrum-0.7.3-evaluation.zip.sha256
+            ${{ runner.temp }}/zx-ospectrum-0.7.4-evaluation.zip
+            ${{ runner.temp }}/zx-ospectrum-0.7.4-evaluation.zip.sha256
           if-no-files-found: error
           retention-days: 90

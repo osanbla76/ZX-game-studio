@@ -56,6 +56,13 @@
   loadZipButton.textContent = 'CARGAR ZIP';
   loadZipButton.addEventListener('click', () => document.getElementById('zx-zip-file')?.click());
   toolbar.insertBefore(loadZipButton, crtButton);
+  const programButton = document.createElement('button');
+  programButton.type = 'button';
+  programButton.id = 'zx-program-landscape';
+  programButton.textContent = 'PROGRAMAR';
+  programButton.addEventListener('click', () =>
+    document.querySelector('[data-section="basic"]')?.click());
+  toolbar.appendChild(programButton);
   const crtModes = [
     { key: 'off', label: 'NO' },
     { key: 'soft', label: 'SUAVE' },
@@ -420,7 +427,8 @@
     header,main,footer{max-width:1440px}
     #play{background:repeating-linear-gradient(93deg,#101010 0 2px,#141414 3px 5px);border:2px solid #4c4c4c;border-radius:18px;box-shadow:inset 0 3px 6px #7774,0 15px 45px #0009}
     #play:before{background:var(--zx-rainbow)}
-    #play .screen{position:relative;isolation:isolate;width:min(100%,1000px);max-width:1000px;aspect-ratio:4/3;margin:10px auto;border:9px solid #070707;border-radius:24px;background:#020202;box-shadow:inset 0 0 22px #8888,0 0 0 2px #555;overflow:hidden}
+    #play .screen{position:relative;isolation:isolate;width:min(100%,1000px);max-width:1000px;aspect-ratio:4/3;margin:10px auto;border:9px solid #17191b;border-radius:32px;background:#020202;box-shadow:0 0 0 2px #53565a,0 0 0 8px #0a0b0d,0 0 0 10px #343638,0 15px 24px #0009,inset 0 0 0 5px #060707,inset 0 0 25px 12px #000a;overflow:hidden}
+    #play .screen:before{content:"";position:absolute;inset:3px;border-radius:26px;z-index:4;pointer-events:none;background:linear-gradient(150deg,#ffffff21,transparent 18%,transparent 80%,#00000038);box-shadow:inset 10px 9px 15px #ffffff0f,inset -12px -12px 23px #0009}
     #play .screen:after{content:"";position:absolute;z-index:3;inset:0;pointer-events:none;opacity:0}
     #play .screen.zx-crt-soft:after{opacity:.27;background:repeating-linear-gradient(transparent 0 3px,#0005 4px 5px),radial-gradient(ellipse,#0000 58%,#0009 100%)}
     #play .screen.zx-crt-authentic:after{opacity:.58;background:repeating-linear-gradient(transparent 0 2px,#0008 3px 5px),radial-gradient(ellipse,#0000 48%,#000b 100%);box-shadow:inset 0 0 28px #000b}
@@ -432,6 +440,7 @@
     .zx-machine-model select{max-width:min(44vw,260px)}
     .zx-machine-image{height:42px;width:82px;object-fit:contain;background:#080808;border:1px solid #444;border-radius:6px}
     #zx-reset,#zx-crt-mode{font-weight:800}
+    #zx-program-landscape{display:none}
     .zx-rom-switch-dialog{position:fixed;z-index:20000;inset:0;display:grid;place-items:center;padding:18px;background:#000b}
     .zx-rom-switch-dialog[hidden]{display:none!important}
     .zx-rom-switch-card{width:min(100%,440px);padding:20px;border:1px solid #777;border-radius:14px;background:#171717;box-shadow:0 20px 60px #000}
@@ -519,6 +528,10 @@
       #play>.zx-play-sidebar,#play>.zx-action-shelf,#keyboardPanel{display:none!important}
       #play.zx-force-keyboard #keyboardPanel{display:block!important}
       footer{display:none}
+    }
+    @media(max-width:900px) and (orientation:landscape) and (max-height:650px){
+      #zx-program-landscape{display:inline-block}
+      body:has(#basic:not(.hidden))>header{display:block}
     }
     @media(prefers-reduced-motion:reduce){
       #play #joystickPanel .pad,#play #joystickPanel .zx-action-pad{transition:none}
