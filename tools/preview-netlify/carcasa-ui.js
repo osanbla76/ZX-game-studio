@@ -22,13 +22,8 @@
   const modelIndex = key => models.findIndex(model => model.key === key);
   const asset = name => `./assets/keyboards/${encodeURIComponent(name)}`;
   let currentModel = modelAt(modelSelect.selectedIndex).key;
-  let renderedModel = currentModel;
-  let selectedMedium = currentModel === 'plus3' ? 'disk' : 'cassette';
   let pausedForSwitch = false;
   let databasePromise;
-  let tapeActivityTimer = null;
-  let tapePolls = 0;
-  let tapeWasActive = false;
 
   const machineBar = document.createElement('div');
   machineBar.className = 'zx-machine-console';
@@ -37,28 +32,14 @@
   const modelImage = document.createElement('img');
   modelImage.className = 'zx-machine-image';
   modelImage.alt = '';
-  const drive = document.createElement('div');
-  drive.className = 'zx-drive';
-  drive.setAttribute('role', 'status');
-  drive.setAttribute('aria-live', 'polite');
-  const driveIcon = document.createElement('span');
-  driveIcon.className = 'zx-drive-icon';
-  driveIcon.setAttribute('aria-hidden', 'true');
-  const driveText = document.createElement('span');
-  driveText.className = 'zx-drive-label';
-  drive.append(driveIcon, driveText);
-  const mediumToggle = document.createElement('button');
-  mediumToggle.type = 'button';
-  mediumToggle.id = 'zx-medium-toggle';
-  mediumToggle.textContent = 'Usar cassette';
-  mediumToggle.hidden = true;
   const resetButton = document.createElement('button');
   resetButton.type = 'button';
   resetButton.id = 'zx-reset';
   resetButton.textContent = '↻ RESET';
-  machineBar.append(modelLabel, modelImage, drive, mediumToggle, resetButton);
+  machineBar.append(modelLabel, modelImage);
   play.querySelector('h2').after(machineBar);
   machineBar.after(screen);
+  toolbar.appendChild(resetButton);
 
   const crtButton = document.createElement('button');
   crtButton.type = 'button';
@@ -102,19 +83,6 @@
     if (!model) throw new Error(`Modelo Spectrum no reconocido: ${currentModel}`);
     modelImage.src = asset(model.image);
     modelImage.alt = `Teclado original Spectrum ${model.name}`;
-    const isPlus3 = model.key === 'plus3';
-    if (model.key !== renderedModel) {
-      selectedMedium = isPlus3 ? 'disk' : 'cassette';
-      renderedModel = model.key;
-    }
-    mediumToggle.hidden = !isPlus3;
-    if (!isPlus3) selectedMedium = 'cassette';
-    drive.dataset.medium = selectedMedium;
-    drive.classList.toggle('zx-drive-active', false);
-    driveText.textContent = selectedMedium === 'disk'
-      ? 'Disco 3″ · DSK no habilitado'
-      : 'Cassette · TAP/TZX';
-    mediumToggle.textContent = selectedMedium === 'disk' ? 'Usar cassette' : 'Mostrar disco';
     const keyboardModel = document.getElementById('zx-keyboard-model');
     if (keyboardModel) {
       keyboardModel.value = model.key === 'plus2a' ? '+2A' :
@@ -123,13 +91,6 @@
     }
   }
   updateMachineView();
-
-  function stopTapeIndicator() {
-    clearInterval(tapeActivityTimer);
-    tapeActivityTimer = null;
-    tapeWasActive = false;
-    drive.classList.remove('zx-drive-active');
-  }
 
   function syncPauseButton() {
     const button = document.getElementById('zx-pause');
@@ -162,11 +123,6 @@
       enableRuntimeModels();
     };
   }
-
-  mediumToggle.addEventListener('click', () => {
-    selectedMedium = selectedMedium === 'disk' ? 'cassette' : 'disk';
-    updateMachineView();
-  });
 
   function isStarted() {
     return document.getElementById('screenPrompt')?.classList.contains('hidden') || false;
@@ -384,7 +340,6 @@
       window.ZXMemory.pause();
       pausedForSwitch = true;
       window.Module._fuse_browser_release_all_keys();
-      stopTapeIndicator();
       requestedModel = target.key;
       inputStatus.textContent = `Buscando la ROM local de Spectrum ${target.name}…`;
       const bytes = await readStoredRom(target);
@@ -440,7 +395,6 @@
       window.ZXMemory.pause();
       pausedForSwitch = true;
       window.Module._fuse_browser_release_all_keys();
-      stopTapeIndicator();
       await changeFuseModel(model, bytes, bytes);
     } catch (error) {
       resumeAfterCancelledSwitch();
@@ -457,31 +411,6 @@
         mode.dispatchEvent(new Event('change'));
       }
     }
-  });
-
-  gameInput.addEventListener('change', () => {
-    const file = gameInput.files?.[0];
-    if (!file) return;
-    const extension = file.name.toLowerCase().split('.').pop();
-    if (extension !== 'tap' && extension !== 'tzx') return;
-    if (currentModel === 'plus3') {
-      selectedMedium = 'cassette';
-      updateMachineView();
-    }
-    stopTapeIndicator();
-    tapePolls = 0;
-    tapeActivityTimer = setInterval(() => {
-      tapePolls += 1;
-      const state = window.Module?._fuse_browser_tape_state?.();
-      const active = Number.isInteger(state) && (state & 8) !== 0;
-      drive.classList.toggle('zx-drive-active', active && selectedMedium === 'cassette');
-      if (active) tapeWasActive = true;
-      if ((!active && tapeWasActive) || tapePolls >= 120) {
-        clearInterval(tapeActivityTimer);
-        tapeActivityTimer = null;
-        drive.classList.remove('zx-drive-active');
-      }
-    }, 100);
   });
 
   const style = document.createElement('style');
@@ -502,15 +431,6 @@
     .zx-machine-model{margin:0;display:flex;align-items:center;gap:7px;font-weight:800}
     .zx-machine-model select{max-width:min(44vw,260px)}
     .zx-machine-image{height:42px;width:82px;object-fit:contain;background:#080808;border:1px solid #444;border-radius:6px}
-    .zx-drive{display:flex;align-items:center;gap:7px;min-width:0;padding:5px 8px;border:1px solid #4d4d4d;border-radius:6px;background:#080808;color:#ddd;font-size:12px}
-    .zx-drive-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;width:34px;height:22px;border:1px solid #888;border-radius:4px;background:#202020;flex:none}
-    .zx-drive[data-medium=cassette] .zx-drive-icon:before,.zx-drive[data-medium=cassette] .zx-drive-icon:after{content:"";width:8px;height:8px;border:2px dashed #ddd;border-radius:50%}
-    .zx-drive[data-medium=disk] .zx-drive-icon:before{content:"";width:15px;height:13px;border:1px solid #ddd;border-radius:2px;background:linear-gradient(#888 0 3px,transparent 3px)}
-    .zx-drive[data-medium=disk] .zx-drive-icon:after{content:"";position:absolute;bottom:2px;width:8px;border-bottom:2px solid #aaa}
-    .zx-drive-icon:after{transition:none}
-    .zx-drive-active .zx-drive-icon:before,.zx-drive-active .zx-drive-icon:after{animation:zx-reel 1s linear infinite}
-    @keyframes zx-reel{to{transform:rotate(360deg)}}
-    #zx-medium-toggle{padding:6px 8px;font-size:11px}
     #zx-reset,#zx-crt-mode{font-weight:800}
     .zx-rom-switch-dialog{position:fixed;z-index:20000;inset:0;display:grid;place-items:center;padding:18px;background:#000b}
     .zx-rom-switch-dialog[hidden]{display:none!important}
@@ -601,7 +521,6 @@
       footer{display:none}
     }
     @media(prefers-reduced-motion:reduce){
-      .zx-drive-active .zx-drive-icon:before,.zx-drive-active .zx-drive-icon:after{animation:none}
       #play #joystickPanel .pad,#play #joystickPanel .zx-action-pad{transition:none}
     }`;
   document.head.appendChild(style);

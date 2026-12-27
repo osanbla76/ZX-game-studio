@@ -73,6 +73,7 @@ application_files = (
     'tools/preview-netlify/virtual-keyboards.js',
     'tools/preview-netlify/preview-redesign.js',
     'tools/preview-netlify/carcasa-ui.js',
+    'tools/preview-netlify/basic-tap.js',
 )
 for relative in application_files:
     source = source_root / relative
@@ -125,3 +126,4 @@ node --check "$output/tools/preview-netlify/touch-controls.js"
 node --check "$output/tools/preview-netlify/virtual-keyboards.js"
 node --check "$output/tools/preview-netlify/preview-redesign.js"
 node --check "$output/tools/preview-netlify/carcasa-ui.js"
+node --check "$output/tools/preview-netlify/basic-tap.js"

@@ -397,7 +397,8 @@
 
   for (const source of [
     './tools/preview-netlify/touch-controls.js',
-    './tools/preview-netlify/virtual-keyboards.js'
+    './tools/preview-netlify/virtual-keyboards.js',
+    './tools/preview-netlify/basic-tap.js'
   ]) {
     const script = document.createElement('script');
     script.src = source;
