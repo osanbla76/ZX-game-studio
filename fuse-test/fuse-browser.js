@@ -79,6 +79,7 @@
     'SYMBOL SHIFT': [0x102],
     ENTER: [0x100],
     SPACE: [0x20],
+    ESC: [0x101, 0x20],
     ARRIBA: [0x101, 0x37],
     IZQUIERDA: [0x101, 0x35],
     ABAJO: [0x101, 0x36],
@@ -148,16 +149,18 @@
   }
 
   function hostKeyCodes(event) {
-    if (event.code === 'ArrowLeft') return [0x101, 0x35];
-    if (event.code === 'ArrowDown') return [0x101, 0x36];
-    if (event.code === 'ArrowUp') return [0x101, 0x37];
-    if (event.code === 'ArrowRight') return [0x101, 0x38];
+    const arrows = { ArrowLeft: 'L', ArrowDown: 'D', ArrowUp: 'U', ArrowRight: 'R' };
+    if (arrows[event.code]) {
+      const selected = document.getElementById('zx-joystick-type')?.value;
+      if (selected) return virtualKeyCodes(`JOY-${selected}-${arrows[event.code]}`);
+      return virtualKeyCodes({ L: 'IZQUIERDA', D: 'ABAJO', U: 'ARRIBA', R: 'DERECHA' }[arrows[event.code]]);
+    }
     if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') return [0x101];
     if (/^(Control|Alt)(Left|Right)$/.test(event.code)) return [0x102];
     if (event.code === 'Enter') return [0x100];
     if (event.code === 'Space') return [0x20];
     if (event.code === 'Backspace') return [0x101, 0x30];
-    if (event.code === 'Escape') return [0x101, 0x31];
+    if (event.code === 'Escape') return [0x101, 0x20];
     if (/^Key[A-Z]$/.test(event.code)) return [event.code.slice(3).toLowerCase().charCodeAt(0)];
     if (/^Digit[0-9]$/.test(event.code)) return [event.code.slice(5).charCodeAt(0)];
     return [];

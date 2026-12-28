@@ -1,6 +1,7 @@
 'use strict';
 
 (() => {
+  if (document.querySelector('.shell')?.querySelector('.navigation')) return;
   const play = document.getElementById('play');
   const nav = document.querySelector('header nav.tabs');
   if (!play || !nav) return;

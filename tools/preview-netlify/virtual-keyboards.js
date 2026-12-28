@@ -5,7 +5,7 @@
   const model = document.getElementById('model');
   const mode = document.getElementById('mode');
   const inputStatus = document.getElementById('inputStatus');
-  const navigation = document.querySelector('header nav.tabs');
+  const navigation = document.querySelector('.navigation') || document.querySelector('header nav.tabs');
   const keyboardPanel = document.getElementById('keyboardPanel');
   const legacyKeyboard = document.getElementById('keyboard');
   const keypad = document.querySelector('.zx-numeric-keypad');
@@ -185,10 +185,16 @@
   keyboardStage.className = 'zx-keyboard-stage';
   keyboardViewport.appendChild(keyboardStage);
   const keyboardHeader = keyboardPanel.querySelector('h3');
+  if (!keyboardHeader) {
+    const header = document.createElement('h3');
+    header.textContent = 'Teclado virtual';
+    keyboardPanel.prepend(header);
+  }
+  const resolvedKeyboardHeader = keyboardPanel.querySelector('h3');
   const visualControls = document.createElement('div');
   visualControls.className = 'zx-keyboard-controls';
   visualControls.append(keyboardModeLabel, keyboardSelector, zoomControls);
-  keyboardHeader.after(visualControls, keyboardNote, keyboardViewport);
+  resolvedKeyboardHeader.after(visualControls, keyboardNote, keyboardViewport);
 
   const oldKeyboardDetails = document.createElement('details');
   oldKeyboardDetails.className = 'zx-legacy-keyboard';
@@ -316,7 +322,7 @@
     if (visible) keyboardPanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
   const toolbar = document.querySelector('#play .toolbar');
-  toolbar.appendChild(keyboardToggle);
+  if (toolbar) toolbar.appendChild(keyboardToggle);
 
   const navigationItems = [
     { label: 'JUGAR', icon: 'icono JUGAR.jpg', section: 'play' },
@@ -327,8 +333,24 @@
     { label: 'IA', icon: 'icono IA.jpg' },
     { label: 'AYUDA', icon: 'icono AYUDA.jpg', section: 'about' }
   ];
-  navigation.replaceChildren();
+  if (!navigation.classList.contains('navigation')) navigation.replaceChildren();
   for (const item of navigationItems) {
+    if (navigation.classList.contains('navigation')) {
+      const sectionMap = { JUGAR: 'play', PROGRAMAR: 'basic', BIBLIOTECA: 'library', AYUDA: 'about' };
+      const original = [...navigation.querySelectorAll('.nav-btn')].find(button =>
+        button.getAttribute('aria-label') === item.label);
+      if (original && sectionMap[item.label]) {
+        original.dataset.section = sectionMap[item.label];
+        original.addEventListener('click', () => {
+          document.querySelectorAll('#play,#basic,#library,#about').forEach(section =>
+            section.classList.toggle('hidden', section.id !== sectionMap[item.label]));
+          navigation.querySelectorAll('.nav-btn').forEach(navItem =>
+            navItem.classList.toggle('active', navItem === original));
+          if (sectionMap[item.label] !== 'play') play.classList.remove('zx-force-keyboard');
+        });
+      }
+      continue;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'zx-nav-item';
@@ -359,12 +381,14 @@
   }
 
   const about = document.getElementById('about');
-  about.querySelector('h2').textContent = 'ZX OSpectrum — Ayuda y proyecto';
-  const aboutParagraphs = about.querySelectorAll('p');
-  aboutParagraphs[0].textContent =
-    'Esta vista conserva el editor Sinclair BASIC con carga y guardado de texto. La emulación verificada cubre Spectrum 48K y 128K.';
-  aboutParagraphs[1].innerHTML =
-    '<strong>Pendiente:</strong> Kempston permanece deshabilitado; Safari en iPhone no está verificado. Se conserva el logo original y el borde blanco interrumpido queda pendiente de su referencia exacta.';
+  if (about) {
+    about.querySelector('h2')?.replaceChildren(document.createTextNode('ZX OSpectrum — Ayuda y proyecto'));
+    const aboutParagraphs = about.querySelectorAll('p');
+    if (aboutParagraphs[0]) aboutParagraphs[0].textContent =
+      'Esta vista conserva el editor Sinclair BASIC con carga y guardado de texto. La emulación verificada cubre Spectrum 48K y 128K.';
+    if (aboutParagraphs[1]) aboutParagraphs[1].innerHTML =
+      '<strong>Pendiente:</strong> Kempston permanece deshabilitado; Safari en iPhone no está verificado. Se conserva el logo original y el borde blanco interrumpido queda pendiente de su referencia exacta.';
+  }
 
   const quickActions = [
     ['Sonido', 'icono sonido.png', 'pending'],
@@ -474,9 +498,11 @@
   }
 
   const joystickImage = asset('controls', 'flechas joystick.jpg');
-  pad.setAttribute('aria-label', 'Joystick táctil de ocho direcciones');
-  pad.style.setProperty('--zx-joystick-image', `url("${joystickImage}")`);
-  pad.style.setProperty('--zx-joystick-size', `${1290 / 220 * 100}% ${798 / 230 * 100}%`);
+  if (pad) {
+    pad.setAttribute('aria-label', 'Joystick táctil de ocho direcciones');
+    pad.style.setProperty('--zx-joystick-image', `url("${joystickImage}")`);
+    pad.style.setProperty('--zx-joystick-size', `${1290 / 220 * 100}% ${798 / 230 * 100}%`);
+  }
   const joystickPositions = {
     up: [2, 1, 535, 45],
     down: [2, 3, 535, 525],
@@ -488,7 +514,7 @@
     southeast: [3, 3, 810, 520]
   };
   const joystickLabels = { U: 'Arriba', D: 'Abajo', L: 'Izquierda', R: 'Derecha' };
-  for (const button of pad.querySelectorAll('button')) {
+  for (const button of pad?.querySelectorAll('button') || []) {
     const position = joystickPositions[
       button.classList.contains('up') ? 'up' :
       button.classList.contains('down') ? 'down' :
@@ -509,15 +535,18 @@
   }
 
   const brandLogo = document.querySelector('header h1 img');
-  brandLogo.src = asset('branding', 'logo-transparent.png');
-  brandLogo.alt = 'Logo original ZX OSpectrum';
+  if (brandLogo) {
+    brandLogo.src = asset('branding', 'logo-transparent.png');
+    brandLogo.alt = 'Logo original ZX OSpectrum';
+  }
   const splashLogo = document.createElement('img');
   splashLogo.src = asset('branding', 'logo-transparent-192.png');
   splashLogo.className = 'zx-splash-logo';
   splashLogo.alt = '';
-  document.getElementById('screenPrompt').prepend(splashLogo);
+  document.getElementById('screenPrompt')?.prepend(splashLogo);
   document.title = 'ZX OSpectrum';
-  document.querySelector('header h1').lastChild.textContent = 'ZX OSpectrum';
+  const brandHeading = document.querySelector('header h1');
+  if (brandHeading?.lastChild) brandHeading.lastChild.textContent = 'ZX OSpectrum';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#090b10');
 
   const style = document.createElement('style');
@@ -653,14 +682,15 @@
   function syncResponsiveJoystick() {
     const landscapeMobile = window.innerWidth <= 900 &&
       window.matchMedia('(orientation:landscape)').matches;
+    const modeValue = mode?.value || 'keyboard';
     play.classList.toggle('zx-show-touch-joystick',
-      mode.value === 'joystick' || (mode.value === 'auto' && landscapeMobile));
+      modeValue === 'joystick' || (modeValue === 'auto' && landscapeMobile));
   }
-  mode.addEventListener('change', syncResponsiveJoystick);
+  if (mode) mode.addEventListener('change', syncResponsiveJoystick);
   window.addEventListener('resize', syncResponsiveJoystick);
   syncResponsiveJoystick();
 
-  if (window.innerWidth > 900 && mode.value === 'auto') {
+  if (window.innerWidth > 900 && mode?.value === 'auto') {
     mode.value = 'keyboard';
     mode.dispatchEvent(new Event('change'));
   }

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'oscar-zx-';
-const CACHE = 'oscar-zx-v14-pokes';
+const CACHE = 'oscar-zx-v19-footer';
 const ASSETS = [
   './', './index.html', './sw.js', './manifest.webmanifest',
   './fuse-test/fuse-browser.js', './fuse-test/local-experience.js',
@@ -9,6 +9,7 @@ const ASSETS = [
   './tools/preview-netlify/virtual-keyboards.js',
   './tools/preview-netlify/preview-redesign.js',
   './tools/preview-netlify/carcasa-ui.js',
+  './tools/preview-netlify/original-shell-integration.js',
   './tools/preview-netlify/basic-tap.js',
   './tools/preview-netlify/pokes.js',
   './tools/preview-netlify/games-library.js',
@@ -55,7 +56,12 @@ self.addEventListener('activate', event => {
   )));
 });
 self.addEventListener('fetch', event => {
-  if (event.request.method === 'GET' && new URL(event.request.url).origin === location.origin) {
-    event.respondWith(caches.match(event.request).then(response => response || fetch(event.request)));
+  const url = new URL(event.request.url);
+  if (event.request.method === 'GET' && url.origin === location.origin) {
+    event.respondWith(caches.match(event.request).then(response => {
+      if (response) return response;
+      if (url.pathname === '/favicon.ico') return new Response(null, { status: 204 });
+      return fetch(event.request);
+    }));
   }
 });

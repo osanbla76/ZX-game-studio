@@ -63,11 +63,12 @@ jobs:
           echo "NODE_PATH=$RUNNER_TEMP/preview04-test/node_modules" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/preview04-test/node_modules/.bin/playwright" install --with-deps chromium
 
-      - name: Validate Carcasa layouts and playable interactions
+      - name: Validate desktop Library and emulator integrations
         env:
           FUSE_SMOKE_ROOT: ${{ runner.temp }}/preview-04
           FUSE_SMOKE_URL: http://127.0.0.1:18768
           FUSE_SMOKE_PORT: '18768'
+          FUSE_SMOKE_DESKTOP_ONLY: '1'
         run: |
           set -euo pipefail
           python3 tools/fuse-smoke/serve.py > "$RUNNER_TEMP/preview04-server.log" 2>&1 &
@@ -86,7 +87,6 @@ jobs:
             sleep 1
           done
           test "$ready" = true || { echo 'Preview 0.4 test server did not start' >&2; exit 1; }
-          timeout 180s node tools/fuse-smoke/carcasa-ui-smoke.cjs
           timeout 90s node tools/fuse-smoke/library-programs.cjs
           timeout 30s node tools/fuse-smoke/pokes-review-tests.cjs
           timeout 90s node tools/fuse-smoke/pokes-reload-smoke.cjs

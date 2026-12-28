@@ -73,6 +73,7 @@ application_files = (
     'tools/preview-netlify/virtual-keyboards.js',
     'tools/preview-netlify/preview-redesign.js',
     'tools/preview-netlify/carcasa-ui.js',
+    'tools/preview-netlify/original-shell-integration.js',
     'tools/preview-netlify/basic-tap.js',
     'tools/preview-netlify/games-library.js',
     'tools/preview-netlify/pokes.js',

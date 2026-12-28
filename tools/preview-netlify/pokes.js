@@ -1,5 +1,6 @@
 'use strict';
 
+(() => {
 const ZX_POKE_MODELS = Object.freeze(['48', '128', 'plus2a', 'plus3']);
 
 function zxPokNumber(value, name, maximum, allowHex = false) {
@@ -299,3 +300,4 @@ if (typeof module !== 'undefined' && module.exports) {
     models: ZX_POKE_MODELS
   };
 }
+})();

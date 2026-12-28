@@ -95,7 +95,7 @@ if (typeof window !== 'undefined') {
   (() => {
     const code = document.getElementById('zx-basic-code') || document.getElementById('code');
     const status = document.getElementById('basicStatus') || document.getElementById('inputStatus');
-    const basic = document.getElementById('basic');
+    const basic = document.getElementById('basic') || document.getElementById('zx-program-workspace');
     const run = document.querySelector('[data-zx066="run"]');
     let returningToEditor = false;
     if (!code) return;
@@ -138,6 +138,15 @@ if (typeof window !== 'undefined') {
       }
     }
 
+    if (run && document.getElementById('zx066-tools')) {
+      run.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        sendTap();
+      }, true);
+      return;
+    }
+
     if (run) {
       const send = document.createElement('button');
       send.type = 'button';
@@ -146,6 +155,53 @@ if (typeof window !== 'undefined') {
       send.title = 'Entrega el TAP al cargador; no garantiza que el programa se ejecute';
       run.insertAdjacentElement('afterend', send);
       send.addEventListener('click', sendTap);
+
+      if (basic && !document.getElementById('zx-program-name')) {
+        const programManager = document.createElement('div');
+        programManager.className = 'zx-basic-programs';
+        programManager.innerHTML = '<label>Nombre del programa <input id="zx-program-name" maxlength="80"></label><label>Programas guardados <select id="zx-program-list"></select></label><button id="zx-program-save" type="button">Guardar con nombre</button><button id="zx-program-load" type="button">Cargar seleccionado</button><button id="zx-program-delete" type="button">Eliminar seleccionado</button>';
+        basic.appendChild(programManager);
+        const programName = programManager.querySelector('#zx-program-name');
+        const programList = programManager.querySelector('#zx-program-list');
+        const prefix = 'zx-ospectrum-program:';
+        const refreshPrograms = (selected = '') => {
+          const names = [];
+          for (let index = 0; index < localStorage.length; index++) {
+            const key = localStorage.key(index);
+            if (key?.startsWith(prefix)) names.push(key.slice(prefix.length));
+          }
+          names.sort((a, b) => a.localeCompare(b, 'es'));
+          programList.replaceChildren(...names.map(name => new Option(name, name)));
+          if (selected && names.includes(selected)) programList.value = selected;
+        };
+        programManager.querySelector('#zx-program-save').addEventListener('click', () => {
+          const name = programName.value.trim();
+          if (!name) throw new Error('Indica el nombre del programa.');
+          if (localStorage.getItem(prefix + name) !== null &&
+              !confirm(`¿Sobrescribir el programa ${name}?`)) return;
+          localStorage.setItem(prefix + name, code.value);
+          refreshPrograms(name);
+          if (status) status.textContent = `Programa guardado: ${name}.`;
+        });
+        programManager.querySelector('#zx-program-load').addEventListener('click', () => {
+          const name = programList.value;
+          if (!name) throw new Error('Selecciona un programa guardado.');
+          const source = localStorage.getItem(prefix + name);
+          if (source === null) throw new Error('El programa ya no existe.');
+          code.value = source;
+          code.dispatchEvent(new Event('input', { bubbles: true }));
+          programName.value = name;
+          if (status) status.textContent = `Programa cargado: ${name}.`;
+        });
+        programManager.querySelector('#zx-program-delete').addEventListener('click', () => {
+          const name = programList.value;
+          if (!name) throw new Error('Selecciona un programa guardado.');
+          localStorage.removeItem(prefix + name);
+          refreshPrograms();
+          if (status) status.textContent = `Programa eliminado: ${name}.`;
+        });
+        refreshPrograms();
+      }
       return;
     }
     if (!basic || !status) return;

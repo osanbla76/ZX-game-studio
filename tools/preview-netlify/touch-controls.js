@@ -7,17 +7,20 @@
   const model = document.getElementById('model');
   const inputStatus = document.getElementById('inputStatus');
   const heading = play.querySelector('h2');
-  heading.textContent = 'ZX OSpectrum';
+  if (heading) heading.textContent = 'ZX OSpectrum';
 
   const brand = document.querySelector('header h1');
-  document.title = 'ZX OSpectrum v0.3';
-  for (const node of brand.childNodes) {
-    if (node.nodeType === Node.TEXT_NODE) node.textContent = 'ZX OSpectrum v0.3';
+  document.title = 'ZX OSpectrum';
+  if (brand) {
+    for (const node of brand.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) node.textContent = 'ZX OSpectrum';
+    }
   }
   play.querySelector('.screen').classList.add('zx-emulator-screen');
-  model.parentElement.classList.add('zx-model-label');
-  document.getElementById('game').parentElement.classList.add('zx-game-label');
-  document.querySelector('.toolbar').classList.add('zx-toolbar');
+  model?.parentElement?.classList.add('zx-model-label');
+  const gameLabel = document.getElementById('game')?.parentElement;
+  if (gameLabel) gameLabel.classList.add('zx-game-label');
+  document.querySelector('.toolbar')?.classList.add('zx-toolbar');
 
   const controlDeck = document.createElement('div');
   controlDeck.className = 'zx-control-deck';
@@ -87,7 +90,8 @@
   joystickMode.add(kempstonOption);
   joystickMode.add(new Option('Teclas cursor + espacio', 'KEYBOARD'));
   joystickModeLabel.appendChild(joystickMode);
-  joystick.querySelector('h3').after(joystickModeLabel);
+  const joystickHeading = joystick?.querySelector('h3');
+  if (joystickHeading) joystickHeading.after(joystickModeLabel);
 
   const directionNames = {
     ARRIBA: 'U', ABAJO: 'D', IZQUIERDA: 'L', DERECHA: 'R', DISPARO: 'F'
@@ -96,7 +100,7 @@
     button.dataset.joystickDirection = directionNames[button.dataset.key];
   }
   const pad = joystick.querySelector('.pad');
-  for (const [direction, name, symbol, position] of [
+  if (pad) for (const [direction, name, symbol, position] of [
     ['UL', 'Arriba izquierda', '↖', 'northwest'],
     ['UR', 'Arriba derecha', '↗', 'northeast'],
     ['DL', 'Abajo izquierda', '↙', 'southwest'],
@@ -183,6 +187,7 @@
     ]) select.add(new Option(label, value));
     const button = name === 'FIRE' ? joystick.querySelector('.fire') :
       document.createElement('button');
+    if (!button) continue;
     button.type = 'button';
     button.classList.add('zx-action-button');
     button.classList.remove('fire');
@@ -208,8 +213,8 @@
     persistActions();
     loadActions();
   });
-  joystick.querySelector('.joy').appendChild(actionPad);
-  joystick.appendChild(resetActions);
+  joystick?.querySelector('.joy')?.appendChild(actionPad);
+  if (joystick) joystick.appendChild(resetActions);
   loadActions();
   document.getElementById('game').addEventListener('change', loadActions);
   model.addEventListener('change', loadActions);
@@ -279,44 +284,51 @@
     }`;
   document.head.appendChild(style);
 
-  const oldFull = document.getElementById('full');
-  const full = oldFull.cloneNode(true);
-  oldFull.replaceWith(full);
-  let previousMode = null;
-
-  function restoreLayout() {
-    play.classList.remove('zx-fullscreen-fallback');
-    if (previousMode !== null) {
-      mode.value = previousMode;
-      mode.dispatchEvent(new Event('change'));
-      previousMode = null;
-    }
-    full.textContent = 'Pantalla completa';
+  const originalShell = Boolean(document.querySelector('.shell .navigation'));
+  let full = document.getElementById('full');
+  if (!originalShell && full) {
+    const replacement = full.cloneNode(true);
+    full.replaceWith(replacement);
+    full = replacement;
   }
 
-  full.addEventListener('click', async () => {
-    if (document.fullscreenElement === play) {
-      await document.exitFullscreen();
-      return;
+  if (mode && full) {
+    let previousMode = null;
+
+    function restoreLayout() {
+      play.classList.remove('zx-fullscreen-fallback');
+      if (previousMode !== null) {
+        mode.value = previousMode;
+        mode.dispatchEvent(new Event('change'));
+        previousMode = null;
+      }
+      full.textContent = 'Pantalla completa';
     }
-    if (play.classList.contains('zx-fullscreen-fallback')) {
-      restoreLayout();
-      return;
-    }
-    previousMode = mode.value;
-    mode.value = 'joystick';
-    mode.dispatchEvent(new Event('change'));
-    full.textContent = 'Salir de pantalla completa';
-    try {
-      if (play.requestFullscreen) await play.requestFullscreen();
-      else play.classList.add('zx-fullscreen-fallback');
-    } catch (error) {
-      restoreLayout();
-      inputStatus.textContent = `No se pudo abrir la pantalla completa: ${error.message}`;
-    }
-  });
-  document.addEventListener('fullscreenchange', () => {
-    if (document.fullscreenElement !== play && previousMode !== null &&
-        !play.classList.contains('zx-fullscreen-fallback')) restoreLayout();
-  });
+
+    full.addEventListener('click', async () => {
+      if (document.fullscreenElement === play) {
+        await document.exitFullscreen();
+        return;
+      }
+      if (play.classList.contains('zx-fullscreen-fallback')) {
+        restoreLayout();
+        return;
+      }
+      previousMode = mode.value;
+      mode.value = 'joystick';
+      mode.dispatchEvent(new Event('change'));
+      full.textContent = 'Salir de pantalla completa';
+      try {
+        if (play.requestFullscreen) await play.requestFullscreen();
+        else play.classList.add('zx-fullscreen-fallback');
+      } catch (error) {
+        restoreLayout();
+        inputStatus.textContent = `No se pudo abrir la pantalla completa: ${error.message}`;
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement !== play && previousMode !== null &&
+          !play.classList.contains('zx-fullscreen-fallback')) restoreLayout();
+    });
+  }
 })();
