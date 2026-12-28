@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'oscar-zx-';
-const CACHE = 'oscar-zx-v19-footer';
+const CACHE = 'oscar-zx-v20-model-change';
 const ASSETS = [
   './', './index.html', './sw.js', './manifest.webmanifest',
   './fuse-test/fuse-browser.js', './fuse-test/local-experience.js',
