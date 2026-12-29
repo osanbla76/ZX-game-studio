@@ -9,6 +9,11 @@
     throw new Error('No se encontró la carcasa original 0.6.9.');
   }
 
+  const mobileStyles = document.createElement('link');
+  mobileStyles.rel = 'stylesheet';
+  mobileStyles.href = new URL('./mobile-responsive.css', document.currentScript.src).href;
+  document.head.appendChild(mobileStyles);
+
   const basic = center.querySelector('#zx-program-workspace');
   let library = center.querySelector('#library');
   const playNodes = [

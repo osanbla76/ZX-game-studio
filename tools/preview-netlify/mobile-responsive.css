@@ -1,0 +1,359 @@
+@media (max-width: 700px) {
+  html,
+  body {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-left: max(0px, env(safe-area-inset-left));
+    padding-right: max(0px, env(safe-area-inset-right));
+  }
+
+  .shell {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: max(8px, env(safe-area-inset-top)) 8px
+      max(12px, env(safe-area-inset-bottom));
+    border-radius: 0;
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.8vh, 14px);
+    min-width: 0;
+    padding-top: 8px;
+  }
+
+  .navigation {
+    position: sticky;
+    z-index: 20;
+    top: env(safe-area-inset-top, 0px);
+    order: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 2px;
+    background: #090909;
+  }
+
+  .navigation .nav-btn:nth-child(n + 4) {
+    display: none !important;
+  }
+
+  .navigation .nav-btn {
+    flex: 1 1 0 !important;
+    aspect-ratio: auto !important;
+    flex-direction: column;
+    height: auto !important;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 56px !important;
+    width: auto !important;
+    padding: 4px 2px;
+    text-align: center;
+  }
+
+  .navigation .nav-btn img {
+    width: 25px !important;
+    height: 25px !important;
+    margin: 0 !important;
+  }
+
+  .navigation .nav-btn .zx050-label {
+    overflow: hidden;
+    padding: 0 !important;
+    font-size: clamp(8px, 2.4vw, 10px) !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+
+  .layout > #zx-anniversary {
+    order: 3;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .center {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .center > .bezel {
+    order: 0;
+    width: 100%;
+    max-width: 60rem;
+    min-width: 0;
+    margin: 0 auto;
+    padding: clamp(4px, 1.2vw, 9px);
+  }
+
+  .center > .status {
+    order: 1;
+    margin: 0;
+  }
+
+  .center > .mobile-controls {
+    order: 2;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 2vw, 14px);
+    width: 100%;
+    margin: 0;
+  }
+
+  .center > .mobile-controls > .pad,
+  .center > .mobile-controls > .diamond {
+    flex: 0 1 11rem;
+    width: min(44vw, 11rem);
+    max-width: 11rem;
+    aspect-ratio: 1;
+  }
+
+  .center > .mobile-controls > .pad button {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 1px solid #777;
+    border-bottom: 4px solid #000;
+    border-radius: 9px;
+    background: linear-gradient(#3e3e3e, #131313) !important;
+    color: #fff !important;
+    font-size: clamp(18px, 5vw, 24px);
+    touch-action: none;
+    user-select: none;
+  }
+
+  .center > .numbers {
+    order: 3;
+    flex-wrap: wrap;
+    width: 100%;
+    margin: 0;
+  }
+
+  .center > #zx-functional-controls {
+    order: 4;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .center > #zx-program-workspace {
+    order: 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0 !important;
+    padding: clamp(8px, 2.5vw, 14px);
+  }
+
+  #zx-program-workspace #zx-basic-code {
+    width: 100%;
+    max-width: 100%;
+    min-height: 0 !important;
+    height: clamp(14rem, 40vh, 24rem) !important;
+    height: clamp(14rem, 40svh, 24rem) !important;
+    font-size: clamp(14px, 4vw, 17px);
+  }
+
+  .right {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .right .control,
+  .right #zx066-tools {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .right .control button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 1000px) and (max-height: 620px) {
+  .shell {
+    padding: 8px;
+  }
+
+  .mast {
+    display: none;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 24vw);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "nav nav"
+      "center right"
+      "anniversary anniversary";
+    align-items: start;
+    gap: clamp(6px, 1vw, 10px);
+    padding-top: 0;
+  }
+
+  .navigation {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    grid-area: nav;
+    order: 0;
+  }
+
+  .navigation .nav-btn:nth-child(n + 4) {
+    display: none !important;
+  }
+
+  .navigation .nav-btn {
+    flex: 1 1 0 !important;
+    aspect-ratio: auto !important;
+    height: auto !important;
+    width: auto !important;
+    min-height: 46px !important;
+  }
+
+  .navigation .nav-btn img {
+    width: 25px !important;
+    height: 25px !important;
+  }
+
+  .navigation .nav-btn .zx050-label {
+    font-size: clamp(8px, 1.3vw, 10px) !important;
+    white-space: nowrap !important;
+  }
+
+  .layout > #zx-anniversary {
+    grid-area: anniversary;
+    order: 0;
+  }
+
+  .center {
+    grid-area: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(6rem, 17vw);
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    align-items: center;
+    gap: 6px;
+    order: 0;
+  }
+
+  .center > .bezel {
+    grid-column: 1;
+    grid-row: 1;
+    width: min(100%, calc((100svh - 10rem) * 4 / 3));
+    margin: 0 auto;
+  }
+
+  .center > .mobile-controls {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: clamp(4px, 1vh, 8px);
+    width: 100%;
+  }
+
+  .center > .mobile-controls > .pad,
+  .center > .mobile-controls > .diamond {
+    flex: 0 1 auto;
+    width: min(100%, 28svh, 8rem);
+    max-width: 8rem;
+  }
+
+  .center > .mobile-controls > .pad button {
+    border: 1px solid #777;
+    border-bottom: 4px solid #000;
+    background: linear-gradient(#3e3e3e, #131313) !important;
+    color: #fff !important;
+  }
+
+  body:not(.zx-program-mode) .center > .numbers {
+    display: flex !important;
+    grid-column: 1;
+    grid-row: 2;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 3px;
+    margin: 0;
+  }
+
+  .center > .numbers button {
+    min-width: 24px;
+    height: 28px;
+    min-height: 28px !important;
+    padding: 2px !important;
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  body.zx-program-mode .center > .numbers {
+    display: none !important;
+  }
+
+  .center > .status {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .center > #zx-functional-controls {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .center > #zx-program-workspace {
+    grid-column: 1 / -1;
+    grid-row: 1 / span 4;
+    min-height: 0 !important;
+    max-height: calc(100svh - 8rem) !important;
+    overflow: auto;
+  }
+
+  #zx-program-workspace #zx-basic-code {
+    min-height: 0 !important;
+    height: clamp(8rem, 42vh, 16rem) !important;
+    height: clamp(8rem, 42svh, 16rem) !important;
+  }
+
+  .right {
+    grid-area: right;
+    order: 0;
+    max-height: calc(100svh - 7rem);
+    overflow-y: auto;
+  }
+
+  .right .control:nth-child(2) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .right .control button {
+    padding: 8px 4px;
+  }
+
+  .layout > #zx-anniversary {
+    grid-area: anniversary;
+  }
+}

@@ -7,6 +7,7 @@ const ASSETS = [
   './fuse-test/runtime/fuse.data',
   './tools/preview-netlify/touch-controls.js',
   './tools/preview-netlify/virtual-keyboards.js',
+  './tools/preview-netlify/mobile-responsive.css',
   './tools/preview-netlify/preview-redesign.js',
   './tools/preview-netlify/carcasa-ui.js',
   './tools/preview-netlify/original-shell-integration.js',
