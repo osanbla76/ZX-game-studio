@@ -25,7 +25,7 @@ async function main() {
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(() => typeof window.Module?._fuse_browser_keyboard_row === 'function');
 
-    for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
+    for (const [width, height] of [[320, 568], [390, 844], [400, 967], [844, 390], [967, 400], [568, 320]]) {
       await page.setViewportSize({ width, height });
       for (const section of ['play', 'code']) {
         await page.locator(`[data-nav="${section}"]`).click();
@@ -67,12 +67,12 @@ async function main() {
           assert.ok(layout.nav.y < (section === 'play' ? layout.controls.y : layout.screen.y),
             `${width}x${height} ${section}: navigation precedes controls`);
         }
-        if (process.env.SCREENSHOT_DIR && (width === 390 || width === 844)) {
+        if (process.env.SCREENSHOT_DIR && ([390, 844, 400, 967].includes(width))) {
           if (section === 'code') {
             await page.locator('#zx-basic-code').fill('10 PRINT "HOLA"\n20 GO TO 10');
           }
           await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR,
-            `${section === 'play' ? 'jugar' : 'programar'}-${width > height ? 'landscape' : 'portrait'}.png`) });
+            `${section === 'play' ? 'jugar' : 'programar'}-${width}x${height}.png`) });
         }
       }
     }
