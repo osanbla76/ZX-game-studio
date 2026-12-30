@@ -74,6 +74,23 @@ its release-state failure is not part of the standard regression gate.
 The approved interrupted white border remains pending: its exact reference
 was not available, so the original logo is displayed without a replacement.
 
+The mobile JUGAR and PROGRAMAR layouts adapt to portrait and landscape.
+PROGRAMAR's on-screen keys edit the BASIC text and preserve selections; SYMBOL
+SHIFT selects a symbol for the next key, CAPS SHIFT toggles letter case, and
+DELETE removes the selection or previous character. Native text selection and
+the browser's long-press copy/cut/paste menu remain available. The BASIC
+toolbar scrolls horizontally when necessary. RESET uses the existing confirmed
+page-restart behavior. The mobile model selector uses the existing model
+switching behavior and its runtime limitations.
+
+For focused browser checks, serve a packaged preview with
+tools/fuse-smoke/serve.py and run FUSE_SMOKE_URL=http://127.0.0.1:8765
+node tools/fuse-smoke/mobile-layouts.cjs with Playwright available. Optionally
+set BASELINE_URL to an M1 preview for a desktop geometry comparison and
+SCREENSHOT_DIR to an existing directory to capture the four layouts.
+The test uses a synthetic ROM, not a Spectrum ROM. Device-specific Safari and
+Android long-press menus still require testing on actual devices.
+
 When an emulator is running, model changes can offer to save an SZX snapshot
 before switching. If a target ROM is not loaded, the browser pauses, clears the
 display and prompts for that ROM. ESC is implemented as BREAK (CAPS SHIFT +

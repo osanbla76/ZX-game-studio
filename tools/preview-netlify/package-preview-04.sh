@@ -74,6 +74,7 @@ application_files = (
     'tools/preview-netlify/preview-redesign.js',
     'tools/preview-netlify/carcasa-ui.js',
     'tools/preview-netlify/original-shell-integration.js',
+    'tools/preview-netlify/mobile-responsive.css',
     'tools/preview-netlify/basic-tap.js',
     'tools/preview-netlify/games-library.js',
     'tools/preview-netlify/pokes.js',
@@ -113,6 +114,8 @@ for name in ('FUSE-COPYING.txt', 'LIBSPECTRUM-COPYING.txt'):
     'ROM files and imported games remain on this device.\n'
     'BIBLIOTECA stores personal games and optional covers in this browser; no games are included.\n'
     'PROGRAMAR supports named local programs; its BASIC-to-TAP syntax is limited.\n'
+    'Mobile JUGAR and PROGRAMAR support portrait and landscape; BASIC selection and clipboard use native browser editing.\n'
+    'The mobile BASIC toolbar scrolls horizontally; device-specific long-press behavior requires physical-device testing.\n'
     'TRUCOS imports local POK files and applies validated RAM writes to an active supported Fuse session.\n'
     'Trainer/game compatibility must be declared by the user; it is not guaranteed. No cheats or games are bundled.\n',
     encoding='utf-8'
