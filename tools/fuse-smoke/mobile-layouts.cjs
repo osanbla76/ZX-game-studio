@@ -117,6 +117,12 @@ async function main() {
                 getComputedStyle(dpadVisual).pointerEvents === 'none',
               directionTouchAction: directionButtons.length === 4 &&
                 directionButtons.every(button => getComputedStyle(button).touchAction === 'none'),
+              arrowTargets: directionButtons.map((button, index) => {
+                const direction = ['up', 'left', 'right', 'down'][index];
+                const arrow = dpadVisual.querySelector(`.zx-dpad-arrow[data-direction="${direction}"]`);
+                const rect = arrow.getBoundingClientRect();
+                return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === button;
+              }),
               directionLabels: directionButtons.map(button => button.getAttribute('aria-label')),
               navLabels: [...document.querySelectorAll('.navigation .nav-btn')]
                 .filter(button => getComputedStyle(button).display !== 'none')
@@ -137,6 +143,19 @@ async function main() {
           assert.ok(playMetrics.dpadShape, `${width}x${height}: one continuous D-pad body is rendered`);
           assert.ok(playMetrics.directionTouchAction,
             `${width}x${height}: separate directions retain touch-only hit areas`);
+          assert.ok(playMetrics.arrowTargets.every(Boolean),
+            `${width}x${height}: each arrow is aligned with its directional touch region`);
+          if (width > height) {
+            assert.ok(layout.controls.x > layout.nav.right && layout.controls.right < layout.screen.x,
+              `${width}x${height}: D-pad is separated from navigation and CRT`);
+            if (width === 967 && height === 400) {
+              assert.ok(layout.controls.x - layout.nav.right >= 40 &&
+                layout.controls.x - layout.nav.right <= 50,
+              `${width}x${height}: D-pad is positioned farther from navigation`);
+              assert.ok(Math.abs(layout.controls.width - 183.9) < 1,
+                `${width}x${height}: D-pad retains its original size`);
+            }
+          }
           assert.deepEqual(playMetrics.directionLabels, ['Arriba', 'Izquierda', 'Derecha', 'Abajo']);
           assert.deepEqual(playMetrics.navLabels.slice(0, 3), ['JUGAR', 'PROGRAMAR', 'BIBLIOTECA']);
           const constrainedLandscape = width > height && height < 350;

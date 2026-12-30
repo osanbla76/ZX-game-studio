@@ -824,7 +824,10 @@
   .layout {
     height: calc(100svh - 105px);
     min-height: 205px;
-    grid-template-columns: 52px minmax(160px, 0.8fr) minmax(0, 2fr) minmax(170px, 0.9fr);
+    /* Reserve navigation clearance while retaining the original D-pad track width. */
+    grid-template-columns: calc(52px + clamp(0px, calc(11.1111vw - 77.7778px), 30px))
+      clamp(160px, calc(21.6216% - 11.243px - 1.03784vw), 188px)
+      minmax(0, 2fr) minmax(170px, 0.9fr);
     grid-template-rows: minmax(0, 1fr) auto auto auto;
     grid-template-areas: "nav pad screen actions" "nav numbers numbers numbers"
       "status status status status" "functional functional functional functional"
@@ -834,7 +837,7 @@
     column-gap: clamp(8px, 1.6vw, 16px);
     row-gap: 5px;
   }
-  .navigation { flex-direction: column; align-self: start; gap: 4px; }
+  .navigation { flex-direction: column; align-self: start; width: min(100%, 52px); gap: 4px; }
   .navigation .nav-btn { flex: 0 0 42px !important; width: 48px !important; min-height: 42px !important; }
   .navigation .nav-btn img { width: 28px !important; height: 28px !important; }
   .navigation .nav-btn .zx050-label { display: none !important; }
