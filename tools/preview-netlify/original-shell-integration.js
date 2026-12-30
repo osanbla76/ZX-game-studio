@@ -23,44 +23,95 @@
     center.querySelector('.numbers')
   ].filter(Boolean);
   const programTools = document.getElementById('zx066-tools');
-  const modelControls = controls?.querySelectorAll('.control') || [];
+  const modelControls = controls.querySelectorAll('.control');
   const navButtons = [...navigation.querySelectorAll('[data-nav]')];
   const sectionFor = { play: 'play', code: 'basic', library: 'library' };
   const mobileHeader = document.createElement('div');
   mobileHeader.className = 'zx-mobile-header';
   const logo = document.querySelector('.mast .brand img').cloneNode();
   logo.alt = 'ZX OSpectrum';
-  const mobileModel = document.createElement('select');
-  mobileModel.setAttribute('aria-label', 'Modelo Spectrum');
-  const model = document.getElementById('model');
-  const mobileReset = document.createElement('button');
+  const modelControl = controls.querySelector('.control:first-child');
+  const modelControlParent = modelControl.parentElement;
+  const modelControlNext = modelControl.nextSibling;
+  const model = modelControl.querySelector('#model');
+  const modelLabel = modelControl.querySelector('label');
   const reset = document.getElementById('reset');
-  mobileReset.type = 'button';
-  mobileReset.textContent = '↻ RESET';
-  function syncHeader() {
-    mobileModel.replaceChildren(...[...model.options].map(option => {
-      const copy = option.cloneNode(true);
-      copy.textContent = copy.textContent.replace('ZX Spectrum ', '');
-      return copy;
-    }));
-    mobileModel.selectedIndex = model.selectedIndex;
-    mobileReset.disabled = reset.disabled;
-    mobileReset.title = reset.title;
+  const resetParent = reset?.parentElement;
+  const resetNext = reset?.nextSibling;
+  const secondaryControls = controls.querySelector('.control:nth-child(2)') ||
+    document.getElementById('zx-functional-controls');
+  if (!secondaryControls) {
+    throw new Error('No se encontraron los controles secundarios de la carcasa.');
   }
-  mobileModel.addEventListener('change', () => {
-    model.selectedIndex = mobileModel.selectedIndex;
-    model.dispatchEvent(new Event('change', { bubbles: true }));
-    syncHeader();
+  const secondaryControlsParent = secondaryControls.parentElement;
+  const secondaryControlsNext = secondaryControls.nextSibling;
+  const hasDedicatedSecondaryControls = Boolean(controls.querySelector('.control:nth-child(2)'));
+  const extraMobileControlOrigins = new Map();
+  const secondaryPanel = document.createElement('details');
+  secondaryPanel.className = 'zx-mobile-secondary-panel';
+  const secondarySummary = document.createElement('summary');
+  secondarySummary.textContent = 'MÁS';
+  secondarySummary.setAttribute('aria-label', 'Más controles');
+  const moreNavigation = document.createElement('div');
+  moreNavigation.className = 'zx-mobile-more-nav';
+  moreNavigation.setAttribute('role', 'group');
+  moreNavigation.setAttribute('aria-label', 'Más secciones');
+  const additionalNavButtons = navButtons.slice(3);
+  secondaryPanel.appendChild(secondarySummary);
+  secondaryPanel.append(secondaryControls, moreNavigation);
+  const mobileQuery = matchMedia('(max-width: 700px), (orientation: landscape) and (max-width: 1000px) and (max-height: 620px)');
+  function syncExtraMobileControls() {
+    if (!hasDedicatedSecondaryControls) return;
+    for (const selector of ['.zx-filebar', '.zx-action-shelf']) {
+      const element = document.querySelector(selector);
+      if (!element) continue;
+      if (!extraMobileControlOrigins.has(element)) {
+        extraMobileControlOrigins.set(element, {
+          parent: element.parentElement,
+          next: element.nextSibling
+        });
+      }
+      const origin = extraMobileControlOrigins.get(element);
+      if (mobileQuery.matches) {
+        if (element.parentElement !== secondaryPanel) secondaryPanel.append(element);
+      } else if (element.parentElement !== origin.parent) {
+        origin.parent.insertBefore(element, origin.next);
+      }
+    }
+  }
+  function syncSecondaryPanel() {
+    secondaryPanel.hidden = !mobileQuery.matches;
+    if (mobileQuery.matches) {
+      secondaryPanel.append(secondaryControls, moreNavigation);
+      moreNavigation.append(...additionalNavButtons);
+      mobileHeader.append(logo, modelLabel, model);
+      if (reset) mobileHeader.append(reset);
+    } else {
+      secondaryPanel.open = false;
+      modelControl.insertBefore(modelLabel, modelControl.firstChild);
+      modelControl.insertBefore(model, modelLabel.nextSibling);
+      mobileHeader.replaceChildren(logo);
+      secondaryControlsParent.insertBefore(secondaryControls, secondaryControlsNext);
+      if (resetParent && reset) resetParent.insertBefore(reset, resetNext);
+      modelControlParent.insertBefore(modelControl, modelControlNext);
+      navigation.append(...additionalNavButtons);
+    }
+    syncExtraMobileControls();
+  }
+  mobileQuery.addEventListener('change', syncSecondaryPanel);
+  syncSecondaryPanel();
+  new MutationObserver(syncExtraMobileControls).observe(document.body, {
+    childList: true,
+    subtree: true
   });
-  model.addEventListener('change', syncHeader);
-  mobileReset.addEventListener('click', () => reset.click());
-  new MutationObserver(syncHeader).observe(model, {
-    subtree: true, childList: true, attributes: true
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && secondaryPanel.open) {
+      secondaryPanel.open = false;
+      secondarySummary.focus();
+    }
   });
-  new MutationObserver(syncHeader).observe(reset, { attributes: true });
-  mobileHeader.append(logo, mobileModel, mobileReset);
   shell.querySelector('.mast').after(mobileHeader);
-  syncHeader();
+  navigation.appendChild(secondaryPanel);
 
   const editor = document.getElementById('zx-basic-code');
   const keyboard = document.createElement('div');
@@ -151,7 +202,9 @@
     if (library) library.hidden = section !== 'library';
     if (programTools) programTools.hidden = section !== 'basic';
     controls.hidden = section === 'library';
-    modelControls.forEach(control => { control.hidden = section !== 'play'; });
+    modelControls.forEach(control => {
+      control.hidden = section !== 'play' && !(mobileQuery.matches && control === secondaryControls);
+    });
     if (section === 'basic' && matchMedia('(max-width: 700px), (orientation: landscape) and (max-width: 1000px) and (max-height: 620px)').matches &&
         document.activeElement === editor) editor.blur();
     navButtons.forEach(button => {
