@@ -40,7 +40,6 @@ async function main() {
         });
       }, section);
     }
-
     for (const [width, height] of [[320, 568], [390, 844], [400, 967], [844, 390], [967, 400], [568, 320]]) {
       await page.setViewportSize({ width, height });
       for (const section of ['play', 'code']) {
@@ -70,6 +69,17 @@ async function main() {
             rect.bottom <= Math.max(height + 1, layout.documentHeight),
           `${width}x${height} ${section}: ${name} is not clipped vertically`);
         }
+        if (section === 'code') {
+          if (width > height) {
+            assert.ok(layout.other.bottom <= layout.screen.y + 1,
+              `${width}x${height}: BASIC toolbar is directly above the editor`);
+            assert.ok(layout.other.x - layout.nav.right >= 12,
+              `${width}x${height}: editor toolbar is separated from navigation`);
+          } else {
+            assert.ok(layout.other.y >= layout.nav.bottom,
+              `${width}x${height}: portrait toolbar follows navigation`);
+          }
+        }
         if (section === 'play') {
           const playMetrics = await page.evaluate(() => {
             const screen = document.querySelector('.screen').getBoundingClientRect();
@@ -80,12 +90,16 @@ async function main() {
             };
             const directions = [...document.querySelectorAll('.mobile-controls .pad button')].map(rect);
             const actions = [...document.querySelectorAll('.mobile-controls .diamond button')].map(rect);
+            const bezel = rect(document.querySelector('.bezel'));
+            const numbers = rect(document.querySelector('.numbers'));
             return {
               promptFits: start.top >= screen.top && start.bottom <= screen.bottom,
               crtRatio: document.querySelector('.crt').getBoundingClientRect().width /
                 document.querySelector('.crt').getBoundingClientRect().height,
               directions,
               actions,
+              bezel,
+              numbers,
               dpadShape: ['::before', '::after'].every(pseudo => {
                 const style = getComputedStyle(document.querySelector('.mobile-controls .pad'), pseudo);
                 return style.content !== 'none' && style.display !== 'none';
@@ -102,6 +116,14 @@ async function main() {
           assert.ok(playMetrics.promptFits, `${width}x${height}: ROM startup controls fit the CRT`);
           assert.ok(Math.abs(playMetrics.crtRatio - 4 / 3) < 0.02,
             `${width}x${height}: CRT retains 4:3 aspect ratio`);
+          if (width > height) {
+            assert.ok(playMetrics.numbers.y >= playMetrics.bezel.bottom - 1,
+              `${width}x${height}: 0-5 keys sit beneath the CRT`);
+            assert.ok(Math.abs(
+              playMetrics.numbers.x + playMetrics.numbers.width / 2 -
+                playMetrics.bezel.x - playMetrics.bezel.width / 2
+            ) < 8, `${width}x${height}: 0-5 keys are centered under the CRT`);
+          }
           assert.ok(playMetrics.dpadShape, `${width}x${height}: one continuous D-pad body is rendered`);
           assert.ok(playMetrics.directionTouchAction,
             `${width}x${height}: separate directions retain touch-only hit areas`);
