@@ -54,6 +54,8 @@ async function main() {
           return {
             overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
             documentHeight: document.documentElement.scrollHeight,
+            header: box('.zx-mobile-header'),
+            reset: box('.zx-mobile-header #reset'),
             nav: box('.navigation'),
             screen: box(section === 'play' ? '.bezel' : '#zx-program-workspace'),
             controls: box(section === 'play' ? '.pad' : '.zx-mobile-basic-keyboard'),
@@ -61,7 +63,7 @@ async function main() {
           };
         }, section);
         assert.equal(layout.overflow, false, `${width}x${height} ${section}: horizontal overflow`);
-        for (const name of ['nav', 'screen', 'controls', 'other']) {
+        for (const name of ['header', 'reset', 'nav', 'screen', 'controls', 'other']) {
           const rect = layout[name];
           assert.ok(rect.visible && rect.width > 0 && rect.height > 0, `${width}x${height} ${section}: ${name} visible`);
           assert.ok(rect.x >= -1 && rect.right <= width + 1, `${width}x${height} ${section}: ${name} fits width`);
@@ -69,6 +71,10 @@ async function main() {
             rect.bottom <= Math.max(height + 1, layout.documentHeight),
           `${width}x${height} ${section}: ${name} is not clipped vertically`);
         }
+        assert.ok(layout.reset.y >= layout.header.y - 1 &&
+          layout.reset.bottom <= layout.header.bottom + 1 &&
+          layout.reset.bottom <= layout.screen.y + 1,
+        `${width}x${height} ${section}: RESET stays within its header and clear of content`);
         if (section === 'code') {
           if (width > height) {
             assert.ok(layout.other.bottom <= layout.screen.y + 1,
@@ -88,8 +94,12 @@ async function main() {
               const { x, y, right, bottom, width, height } = element.getBoundingClientRect();
               return { x, y, right, bottom, width, height };
             };
-            const directions = [...document.querySelectorAll('.mobile-controls .pad button')].map(rect);
+            const directionButtons = ['ARRIBA', 'IZQUIERDA', 'DERECHA', 'ABAJO']
+              .map(key => document.querySelector(`.mobile-controls .pad button[data-key="${key}"]`))
+              .filter(Boolean);
+            const directions = directionButtons.map(rect);
             const actions = [...document.querySelectorAll('.mobile-controls .diamond button')].map(rect);
+            const dpadVisual = document.querySelector('.mobile-controls .pad .zx-mobile-dpad-visual');
             const bezel = rect(document.querySelector('.bezel'));
             const numbers = rect(document.querySelector('.numbers'));
             return {
@@ -100,14 +110,14 @@ async function main() {
               actions,
               bezel,
               numbers,
-              dpadShape: ['::before', '::after'].every(pseudo => {
-                const style = getComputedStyle(document.querySelector('.mobile-controls .pad'), pseudo);
-                return style.content !== 'none' && style.display !== 'none';
-              }),
-              directionTouchAction: [...document.querySelectorAll('.mobile-controls .pad button')]
-                .every(button => getComputedStyle(button).touchAction === 'none'),
-              directionColor: getComputedStyle(
-                document.querySelector('.mobile-controls .pad button[data-key="ARRIBA"]')).color,
+              dpadShape: dpadVisual &&
+                dpadVisual.querySelectorAll('path.zx-dpad-body').length === 1 &&
+                dpadVisual.querySelectorAll('path.zx-dpad-arrow').length === 4 &&
+                getComputedStyle(dpadVisual).display !== 'none' &&
+                getComputedStyle(dpadVisual).pointerEvents === 'none',
+              directionTouchAction: directionButtons.length === 4 &&
+                directionButtons.every(button => getComputedStyle(button).touchAction === 'none'),
+              directionLabels: directionButtons.map(button => button.getAttribute('aria-label')),
               navLabels: [...document.querySelectorAll('.navigation .nav-btn')]
                 .filter(button => getComputedStyle(button).display !== 'none')
                 .map(button => button.getAttribute('aria-label'))
@@ -127,7 +137,7 @@ async function main() {
           assert.ok(playMetrics.dpadShape, `${width}x${height}: one continuous D-pad body is rendered`);
           assert.ok(playMetrics.directionTouchAction,
             `${width}x${height}: separate directions retain touch-only hit areas`);
-          assert.equal(playMetrics.directionColor, 'rgb(255, 255, 255)');
+          assert.deepEqual(playMetrics.directionLabels, ['Arriba', 'Izquierda', 'Derecha', 'Abajo']);
           assert.deepEqual(playMetrics.navLabels.slice(0, 3), ['JUGAR', 'PROGRAMAR', 'BIBLIOTECA']);
           const constrainedLandscape = width > height && height < 350;
           const minDirection = constrainedLandscape ? 28 : width >= 800 ? 48 : 40;
@@ -155,7 +165,8 @@ async function main() {
             `${width}x${height} ${section}: navigation precedes controls`);
         }
         if (process.env.SCREENSHOT_DIR &&
-            ((width === 390 && height === 844) || (width === 844 && height === 390))) {
+            ((width === 390 && height === 844) || (width === 844 && height === 390) ||
+             (width === 400 && height === 967) || (width === 967 && height === 400))) {
           if (section === 'code') {
             await page.locator('#zx-basic-code').fill('10 PRINT "HOLA"\n20 GO TO 10');
           }
@@ -283,6 +294,7 @@ async function main() {
     await page.setViewportSize({ width: 1440, height: 900 });
     assert.equal(await page.locator('.zx-mobile-header').isVisible(), false);
     assert.equal(await page.locator('.zx-mobile-basic-keyboard').isVisible(), false);
+    assert.equal(await page.locator('.zx-mobile-dpad-visual').isVisible(), false);
     assert.equal(await page.locator('.navigation').evaluate(e => getComputedStyle(e).flexDirection), 'column');
     for (const section of ['play', 'code']) {
       await page.locator(`[data-nav="${section}"]`).click();

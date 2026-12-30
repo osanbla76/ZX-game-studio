@@ -113,6 +113,46 @@
   shell.querySelector('.mast').after(mobileHeader);
   navigation.appendChild(secondaryPanel);
 
+  const pad = center.querySelector('.mobile-controls .pad');
+  if (!pad) throw new Error('No se encontró el pad direccional original.');
+  const dpadVisual = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  dpadVisual.classList.add('zx-mobile-dpad-visual');
+  dpadVisual.setAttribute('viewBox', '0 0 100 100');
+  dpadVisual.setAttribute('aria-hidden', 'true');
+  dpadVisual.setAttribute('focusable', 'false');
+  dpadVisual.innerHTML = `
+    <defs>
+      <linearGradient id="zx-dpad-face" x1="0" x2="0.85" y1="0" y2="1">
+        <stop offset="0" stop-color="#343434"/>
+        <stop offset="0.42" stop-color="#191919"/>
+        <stop offset="1" stop-color="#080808"/>
+      </linearGradient>
+      <radialGradient id="zx-dpad-hub" cx="38%" cy="28%" r="80%">
+        <stop offset="0" stop-color="#292929"/>
+        <stop offset="1" stop-color="#101010"/>
+      </radialGradient>
+      <filter id="zx-dpad-shadow" x="-20%" y="-20%" width="140%" height="150%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="1.5"/>
+        <feOffset dy="2"/>
+        <feComponentTransfer><feFuncA type="linear" slope="0.8"/></feComponentTransfer>
+        <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="zx-dpad-arrow-shadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="0.8"/>
+        <feOffset dy="0.7"/>
+        <feComponentTransfer><feFuncA type="linear" slope="0.75"/></feComponentTransfer>
+        <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <path class="zx-dpad-body" d="M39 3 Q34 3 34 8 V30 Q34 34 30 34 H8 Q3 34 3 39 V61 Q3 66 8 66 H30 Q34 66 34 70 V92 Q34 97 39 97 H61 Q66 97 66 92 V70 Q66 66 70 66 H92 Q97 66 97 61 V39 Q97 34 92 34 H70 Q66 34 66 30 V8 Q66 3 61 3 Z" fill="url(#zx-dpad-face)" stroke="#505050" stroke-width="1.5" filter="url(#zx-dpad-shadow)"/>
+    <circle cx="50" cy="50" r="11" fill="url(#zx-dpad-hub)" stroke="#3a3a3a" stroke-width="1"/>
+    <path class="zx-dpad-arrow" data-direction="up" d="M50 12 L42.5 24 H57.5 Z" fill="#f3f4f4" stroke="#9b9b9b" stroke-width="0.8" filter="url(#zx-dpad-arrow-shadow)"/>
+    <path class="zx-dpad-arrow" data-direction="left" d="M12 50 L24 42.5 V57.5 Z" fill="#f3f4f4" stroke="#9b9b9b" stroke-width="0.8" filter="url(#zx-dpad-arrow-shadow)"/>
+    <path class="zx-dpad-arrow" data-direction="down" d="M50 88 L42.5 76 H57.5 Z" fill="#f3f4f4" stroke="#9b9b9b" stroke-width="0.8" filter="url(#zx-dpad-arrow-shadow)"/>
+    <path class="zx-dpad-arrow" data-direction="right" d="M88 50 L76 42.5 V57.5 Z" fill="#f3f4f4" stroke="#9b9b9b" stroke-width="0.8" filter="url(#zx-dpad-arrow-shadow)"/>
+  `;
+  pad.prepend(dpadVisual);
+
   const editor = document.getElementById('zx-basic-code');
   const keyboard = document.createElement('div');
   keyboard.className = 'zx-mobile-basic-keyboard';
