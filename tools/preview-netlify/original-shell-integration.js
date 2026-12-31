@@ -50,8 +50,17 @@
   const secondaryPanel = document.createElement('details');
   secondaryPanel.className = 'zx-mobile-secondary-panel';
   const secondarySummary = document.createElement('summary');
-  secondarySummary.textContent = 'MÁS';
+  const summaryShort = document.createElement('span');
+  summaryShort.className = 'zx-mobile-summary-short';
+  summaryShort.textContent = 'MÁS';
+  const summaryTitle = document.createElement('span');
+  summaryTitle.className = 'zx-mobile-summary-title';
+  summaryTitle.textContent = 'MÁS CONTROLES';
+  secondarySummary.append(summaryShort, summaryTitle);
   secondarySummary.setAttribute('aria-label', 'Más controles');
+  secondaryPanel.addEventListener('toggle', () => {
+    secondarySummary.setAttribute('aria-label', secondaryPanel.open ? 'Cerrar más controles' : 'Más controles');
+  });
   const moreNavigation = document.createElement('div');
   moreNavigation.className = 'zx-mobile-more-nav';
   moreNavigation.setAttribute('role', 'group');
@@ -59,12 +68,41 @@
   const additionalNavButtons = navButtons.slice(3);
   secondaryPanel.appendChild(secondarySummary);
   secondaryPanel.append(secondaryControls, moreNavigation);
+  const quickSection = document.createElement('section');
+  quickSection.className = 'zx-mobile-control-section zx-mobile-quick-section';
+  quickSection.innerHTML = '<h2>ACCIONES RÁPIDAS</h2><div class="zx-mobile-card-grid zx-mobile-quick-grid"></div>';
+  const filesSection = document.createElement('section');
+  filesSection.className = 'zx-mobile-control-section zx-mobile-files-section';
+  filesSection.innerHTML = '<h2>ARCHIVOS Y CARGA</h2><div class="zx-mobile-files-grid"></div>';
+  const additionalSection = document.createElement('section');
+  additionalSection.className = 'zx-mobile-control-section zx-mobile-additional-section';
+  additionalSection.innerHTML = '<h2>FUNCIONES ADICIONALES</h2><div class="zx-mobile-card-grid zx-mobile-additional-grid"></div>';
+  const toolsSection = document.createElement('section');
+  toolsSection.className = 'zx-mobile-control-section zx-mobile-tools-section';
+  toolsSection.innerHTML = '<h2>HERRAMIENTAS</h2>';
+  const primaryColumn = document.createElement('div');
+  primaryColumn.className = 'zx-mobile-panel-column';
+  primaryColumn.append(quickSection, additionalSection);
+  const secondaryColumn = document.createElement('div');
+  secondaryColumn.className = 'zx-mobile-panel-column';
+  secondaryColumn.append(filesSection, toolsSection);
+  const panelContent = document.createElement('div');
+  panelContent.className = 'zx-mobile-panel-content';
+  panelContent.append(primaryColumn, secondaryColumn);
   const mobileQuery = matchMedia('(max-width: 700px), (orientation: landscape) and (max-width: 1000px) and (max-height: 620px)');
   function syncExtraMobileControls() {
     if (!hasDedicatedSecondaryControls) return;
-    for (const selector of ['.zx-filebar', '.zx-action-shelf']) {
+    const quickGrid = quickSection.querySelector('.zx-mobile-quick-grid');
+    const filesGrid = filesSection.querySelector('.zx-mobile-files-grid');
+    const additionalGrid = additionalSection.querySelector('.zx-mobile-additional-grid');
+    for (const [selector, destination] of [
+      ['.zx-filebar', filesGrid],
+      ['.zx-action-shelf', toolsSection],
+      ['#zx-functional-controls', filesGrid],
+      ['.zx049-speed', quickGrid]
+    ]) {
       const element = document.querySelector(selector);
-      if (!element) continue;
+      if (!element || element === secondaryControls) continue;
       if (!extraMobileControlOrigins.has(element)) {
         extraMobileControlOrigins.set(element, {
           parent: element.parentElement,
@@ -73,10 +111,17 @@
       }
       const origin = extraMobileControlOrigins.get(element);
       if (mobileQuery.matches) {
-        if (element.parentElement !== secondaryPanel) secondaryPanel.append(element);
+        if (element.parentElement !== destination) destination.append(element);
       } else if (element.parentElement !== origin.parent) {
         origin.parent.insertBefore(element, origin.next);
       }
+    }
+    if (mobileQuery.matches) {
+      if (secondaryControls.parentElement !== quickGrid) quickGrid.append(secondaryControls);
+      if (moreNavigation.parentElement !== additionalGrid) additionalGrid.append(moreNavigation);
+      if (panelContent.parentElement !== secondaryPanel) secondaryPanel.append(panelContent);
+    } else {
+      if (panelContent.parentElement) panelContent.remove();
     }
   }
   function syncSecondaryPanel() {

@@ -42,6 +42,25 @@ async function main() {
     }
     for (const [width, height] of [[320, 568], [390, 844], [400, 967], [844, 390], [967, 400], [568, 320]]) {
       await page.setViewportSize({ width, height });
+      if (width === 320 && height === 568) {
+        const mutationCounts = await page.evaluate(async () => {
+          let count = 0;
+          const observer = new MutationObserver(records => { count += records.length; });
+          observer.observe(document.querySelector('.zx-mobile-secondary-panel'), {
+            childList: true, subtree: true
+          });
+          const unrelated = document.createElement('span');
+          document.body.append(unrelated);
+          await new Promise(resolve => setTimeout(resolve, 200));
+          const settled = count;
+          await new Promise(resolve => setTimeout(resolve, 200));
+          observer.disconnect();
+          unrelated.remove();
+          return [settled, count];
+        });
+        assert.equal(mutationCounts[1], mutationCounts[0],
+          'mobile panel relocation settles after unrelated DOM mutations');
+      }
       for (const section of ['play', 'code']) {
         await page.locator(`[data-nav="${section}"]`).click();
         const layout = await page.evaluate(section => {
@@ -99,6 +118,11 @@ async function main() {
               .filter(Boolean);
             const directions = directionButtons.map(rect);
             const actions = [...document.querySelectorAll('.mobile-controls .diamond button')].map(rect);
+            const actionStyles = [...document.querySelectorAll('.mobile-controls .diamond button')].map(button => ({
+              name: button.className,
+              background: getComputedStyle(button).backgroundImage,
+              borderRadius: getComputedStyle(button).borderRadius
+            }));
             const dpadVisual = document.querySelector('.mobile-controls .pad .zx-mobile-dpad-visual');
             const bezel = rect(document.querySelector('.bezel'));
             const numbers = rect(document.querySelector('.numbers'));
@@ -110,6 +134,7 @@ async function main() {
               actions,
               bezel,
               numbers,
+              actionStyles,
               dpadShape: dpadVisual &&
                 dpadVisual.querySelectorAll('path.zx-dpad-body').length === 1 &&
                 dpadVisual.querySelectorAll('path.zx-dpad-arrow').length === 4 &&
@@ -143,6 +168,11 @@ async function main() {
           assert.ok(playMetrics.dpadShape, `${width}x${height}: one continuous D-pad body is rendered`);
           assert.ok(playMetrics.directionTouchAction,
             `${width}x${height}: separate directions retain touch-only hit areas`);
+          assert.equal(playMetrics.actionStyles.length, 4,
+            `${width}x${height}: arcade action diamond retains four buttons`);
+          assert.ok(playMetrics.actionStyles.every(style =>
+            style.background.includes('linear-gradient') && style.borderRadius === '50%'),
+          `${width}x${height}: action buttons use raised circular arcade styling`);
           assert.ok(playMetrics.arrowTargets.every(Boolean),
             `${width}x${height}: each arrow is aligned with its directional touch region`);
           if (width > height) {
@@ -155,6 +185,21 @@ async function main() {
               assert.ok(Math.abs(layout.controls.width - 183.9) < 1,
                 `${width}x${height}: D-pad retains its original size`);
             }
+            const numberRowMidpoint = await page.evaluate(() => {
+              const bezel = document.querySelector('.bezel').getBoundingClientRect();
+              const numbers = document.querySelector('.numbers').getBoundingClientRect();
+              const shell = document.querySelector('.shell');
+              const shellRect = shell.getBoundingClientRect();
+              const shellStyle = getComputedStyle(shell);
+              const bottom = shellRect.bottom -
+                parseFloat(shellStyle.paddingBottom || '0') -
+                parseFloat(shellStyle.borderBottomWidth || '0');
+              const center = numbers.top + numbers.height / 2;
+              const desired = bezel.bottom + (bottom - bezel.bottom) / 2;
+              return { center, desired };
+            });
+            assert.ok(Math.abs(numberRowMidpoint.center - numberRowMidpoint.desired) <= 2,
+              `${width}x${height}: 0-5 row is centered in the CRT-to-shell gap`);
           }
           assert.deepEqual(playMetrics.directionLabels, ['Arriba', 'Izquierda', 'Derecha', 'Abajo']);
           assert.deepEqual(playMetrics.navLabels.slice(0, 3), ['JUGAR', 'PROGRAMAR', 'BIBLIOTECA']);
@@ -195,7 +240,77 @@ async function main() {
       }
     }
 
+    for (const [width, height] of [[390, 844], [400, 967], [844, 390], [967, 400]]) {
+      await page.setViewportSize({ width, height });
+      await page.locator('[data-nav="play"]').click();
+      await page.locator('.zx-mobile-secondary-panel > summary').click();
+      const panelMetrics = await page.locator('.zx-mobile-secondary-panel').evaluate(panel => {
+        const rect = element => {
+          const r = element.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+            width: r.width, height: r.height };
+        };
+        const cards = ['#load', '#full', '.zx049-speed', '#crtMode'].map(selector => {
+          const button = panel.querySelector(selector);
+          const caption = button.querySelector('.zx050-caption, .zx049-label');
+          return {
+            ...rect(button),
+            captionWidth: caption.getBoundingClientRect().width,
+            captionScrollWidth: caption.scrollWidth,
+            captionHeight: caption.getBoundingClientRect().height,
+            captionLineHeight: parseFloat(getComputedStyle(caption).lineHeight)
+          };
+        });
+        return {
+          panel: rect(panel),
+          scrollWidth: panel.scrollWidth,
+          clientWidth: panel.clientWidth,
+          cards,
+          quick: rect(panel.querySelector('.zx-mobile-quick-section')),
+          files: rect(panel.querySelector('.zx-mobile-files-section'))
+        };
+      });
+      assert.ok(panelMetrics.panel.left >= 0 && panelMetrics.panel.top >= 0 &&
+        panelMetrics.panel.right <= width && panelMetrics.panel.bottom <= height &&
+        panelMetrics.scrollWidth <= panelMetrics.clientWidth + 1,
+      `${width}x${height}: MORE panel fits without horizontal clipping`);
+      for (const card of panelMetrics.cards) {
+        assert.ok(card.width >= 44 && card.height >= 44 &&
+          Math.abs(card.width - panelMetrics.cards[0].width) < 1 &&
+          Math.abs(card.height - panelMetrics.cards[0].height) < 1,
+        `${width}x${height}: quick-action cards have equal touch-friendly sizes`);
+        assert.ok(card.captionScrollWidth <= card.captionWidth + 1 &&
+          card.captionHeight <= card.captionLineHeight + 1,
+        `${width}x${height}: quick-action labels fit on one line`);
+      }
+      if (width > height) {
+        assert.ok(panelMetrics.quick.right <= panelMetrics.files.left &&
+          Math.abs(panelMetrics.quick.top - panelMetrics.files.top) < 1,
+        `${width}x${height}: MORE sections use two columns`);
+      }
+      for (const selector of ['#game', '#zx-zip-file', '#zx-zip-selection', '#tapeMode',
+        '.zx-mobile-more-nav [data-nav="help"]', '.zx-action-shelf button']) {
+        await page.locator(selector).first().scrollIntoViewIfNeeded();
+        assert.ok(await page.locator(selector).first().isVisible(),
+          `${width}x${height}: ${selector} remains accessible`);
+      }
+      const sticky = await page.locator('.zx-mobile-secondary-panel').evaluate(panel => {
+        const summary = panel.querySelector('summary').getBoundingClientRect();
+        const bounds = panel.getBoundingClientRect();
+        return { top: summary.top, panelTop: bounds.top, bottom: summary.bottom };
+      });
+      assert.ok(Math.abs(sticky.top - sticky.panelTop) <= 2 && sticky.bottom <= height,
+        `${width}x${height}: MORE close control remains visible while scrolling`);
+      if (process.env.SCREENSHOT_DIR) {
+        await page.locator('.zx-mobile-secondary-panel').evaluate(panel => { panel.scrollTop = 0; });
+        await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, `more-${width}x${height}.png`) });
+      }
+      await page.locator('.zx-mobile-secondary-panel > summary').click();
+      assert.equal(await page.locator('.zx-mobile-secondary-panel').getAttribute('open'), null);
+    }
+
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('[data-nav="code"]').click();
     await page.locator('#zx-basic-code').fill('10 PRINT "HELLO"');
     await page.locator('#zx-basic-code').evaluate(editor => editor.setSelectionRange(10, 15));
     await page.locator('[data-basic-key="H"]').click();
@@ -230,11 +345,28 @@ async function main() {
     await page.locator('.zx-mobile-header select').selectOption({ index: 2 });
     assert.equal(await page.locator('#model').evaluate(select => select.selectedIndex), 2);
     await page.locator('.zx-mobile-secondary-panel > summary').click();
+    assert.equal(await page.locator('.zx-mobile-secondary-panel .zx-mobile-summary-title').innerText(), 'MÁS CONTROLES');
+    assert.ok(await page.locator('.zx-mobile-control-section').count() >= 4,
+      'MORE panel uses named control-center sections');
     await page.locator('.zx-mobile-secondary-panel[open] .zx-action-shelf button').first().waitFor();
     assert.ok(await page.locator('.zx-mobile-secondary-panel[open] button').count() >= 4);
     assert.ok(await page.locator('.zx-mobile-secondary-panel[open] #tapeMode').isVisible());
     assert.ok(await page.locator('.zx-mobile-secondary-panel[open] .zx-action-shelf button').count() >= 4);
     assert.ok(await page.locator('.zx-mobile-more-nav [data-nav]').count() >= 4);
+    const speed = page.locator('.zx-mobile-secondary-panel .zx049-speed');
+    const tapeBefore = await page.locator('#tapeMode').inputValue();
+    await speed.click();
+    assert.notEqual(await page.locator('#tapeMode').inputValue(), tapeBefore,
+      'quick tape-speed button operates the existing selector');
+    await speed.click();
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.locator('.zx-mobile-secondary-panel #load').click();
+    assert.equal(await (await chooserPromise).element().getAttribute('id'), 'game',
+      'quick load opens the existing native game picker');
+    const crtBefore = await page.locator('#crt').getAttribute('class');
+    await page.locator('.zx-mobile-secondary-panel #crtMode').click();
+    assert.notEqual(await page.locator('#crt').getAttribute('class'), crtBefore,
+      'CRT quick action retains its handler');
     const panelFits = await page.locator('.zx-mobile-secondary-panel[open]').evaluate(panel => {
       const rect = panel.getBoundingClientRect();
       return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
