@@ -96,10 +96,52 @@ async function main() {
         `${width}x${height} ${section}: RESET stays within its header and clear of content`);
         if (section === 'code') {
           if (width > height) {
-            assert.ok(layout.other.bottom <= layout.screen.y + 1,
-              `${width}x${height}: BASIC toolbar is directly above the editor`);
-            assert.ok(layout.other.x - layout.nav.right >= 12,
-              `${width}x${height}: editor toolbar is separated from navigation`);
+            assert.ok(layout.other.bottom <= layout.controls.y + 1 &&
+              Math.abs(layout.other.x - layout.controls.x) <= 1,
+            `${width}x${height}: BASIC toolbar is directly above the keyboard`);
+            assert.ok(layout.screen.x - layout.nav.right >= 12 &&
+              layout.screen.y <= layout.other.y + 1,
+            `${width}x${height}: editor is separated from navigation and aligned with the toolbar`);
+            const programFits = await page.evaluate(() => {
+              const shell = document.querySelector('.shell').getBoundingClientRect();
+              const editor = document.querySelector('#zx-program-workspace').getBoundingClientRect();
+              const keyboard = document.querySelector('.zx-mobile-basic-keyboard').getBoundingClientRect();
+              const buttons = [...document.querySelectorAll('#zx066-tools button')];
+              return {
+                editorBottom: editor.bottom, keyboardBottom: keyboard.bottom,
+                shellBottom: shell.bottom,
+                buttons: buttons.length,
+                labelsFit: buttons.every(button => button.scrollWidth <= button.clientWidth + 1)
+              };
+            });
+            assert.ok(programFits.editorBottom <= programFits.shellBottom - 1 &&
+              programFits.keyboardBottom <= programFits.shellBottom - 1,
+            `${width}x${height}: editor and keyboard fit inside the shell`);
+            assert.equal(programFits.buttons, 7, `${width}x${height}: all BASIC tools remain available`);
+            assert.ok(programFits.labelsFit, `${width}x${height}: BASIC tool labels fit`);
+            if (width === 568 && height === 320) {
+              const menu = page.locator('.zx-mobile-basic-tools-menu');
+              assert.equal(await menu.count(), 1);
+              for (const action of ['save', 'load', 'run']) {
+                assert.ok(await page.locator(`#zx066-tools [data-zx066="${action}"]`).isVisible());
+              }
+              assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight),
+                '568x320: compact BASIC layout does not scroll the page');
+              const bandFits = await page.locator('#zx066-band').evaluate(band => {
+                const text = document.createRange();
+                text.selectNodeContents(band);
+                const stripeWidth = parseFloat(getComputedStyle(band, '::after').width);
+                return text.getBoundingClientRect().right <= band.getBoundingClientRect().right - stripeWidth;
+              });
+              assert.ok(bandFits, '568x320: BASIC label does not overlap the Spectrum stripe');
+              await menu.locator('summary').click();
+              for (const action of ['export', 'escape', 'back', 'crt']) {
+                assert.ok(await menu.locator(`[data-zx066="${action}"]`).isVisible(),
+                  `568x320: ${action} is accessible in the tools menu`);
+              }
+              await page.keyboard.press('Escape');
+              assert.equal(await menu.getAttribute('open'), null);
+            }
           } else {
             assert.ok(layout.other.y >= layout.nav.bottom,
               `${width}x${height}: portrait toolbar follows navigation`);

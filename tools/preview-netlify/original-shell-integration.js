@@ -23,6 +23,42 @@
     center.querySelector('.numbers')
   ].filter(Boolean);
   const programTools = document.getElementById('zx066-tools');
+  if (programTools) {
+    const buttons = [...programTools.querySelectorAll('button[data-zx066]')];
+    const compactQuery = matchMedia('(orientation: landscape) and (max-width: 700px) and (max-height: 350px)');
+    const menu = document.createElement('details');
+    menu.className = 'zx-mobile-basic-tools-menu';
+    const summary = document.createElement('summary');
+    summary.textContent = 'HERRAMIENTAS';
+    const menuItems = document.createElement('div');
+    menu.append(summary, menuItems);
+    function syncBasicTools() {
+      if (compactQuery.matches) {
+        for (const button of buttons) {
+          if (['export', 'escape', 'back', 'crt'].includes(button.dataset.zx066) && button.parentElement !== menuItems) {
+            menuItems.append(button);
+          }
+        }
+        if (menu.parentElement !== programTools) programTools.append(menu);
+      } else if (menu.parentElement) {
+        menu.open = false;
+        for (const button of buttons) programTools.append(button);
+        menu.remove();
+      }
+    }
+    compactQuery.addEventListener('change', syncBasicTools);
+    syncBasicTools();
+    menu.addEventListener('click', event => {
+      if (event.target.closest('button[data-zx066]')) menu.open = false;
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        summary.focus();
+        event.stopPropagation();
+      }
+    });
+  }
   const modelControls = controls.querySelectorAll('.control');
   const navButtons = [...navigation.querySelectorAll('[data-nav]')];
   const sectionFor = { play: 'play', code: 'basic', library: 'library' };
