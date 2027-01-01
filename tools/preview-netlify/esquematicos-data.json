@@ -1,0 +1,294 @@
+{
+  "models": {
+    "48K": {
+      "name": "ZX Spectrum 48K",
+      "cpu": "Z80A · 3,5 MHz",
+      "ram": "48 KiB",
+      "rom": "16 KiB",
+      "video": "ULA Ferranti · 256 × 192",
+      "audio": "Beeper de 1 bit",
+      "storage": "Cassette externo",
+      "paging": "Sin paginación interna",
+      "slots": [
+        "ROM 16K",
+        "RAM vídeo 16K",
+        "RAM 16K",
+        "RAM 16K"
+      ],
+      "notes": "Arquitectura clásica. La ULA comparte la RAM baja con la CPU; las revisiones Issue 2/3 difieren en circuitería y componentes.",
+      "sources": [
+        "S1",
+        "S2"
+      ]
+    },
+    "128K": {
+      "name": "ZX Spectrum 128K",
+      "cpu": "Z80A · 3,5469 MHz",
+      "ram": "128 KiB (8 bancos × 16K)",
+      "rom": "32 KiB (2 páginas × 16K)",
+      "video": "ULA · pantalla normal/sombra",
+      "audio": "AY-3-8912 + beeper",
+      "storage": "Cassette externo",
+      "paging": "Puerto 0x7FFD",
+      "slots": [
+        "ROM 0/1",
+        "RAM banco 5",
+        "RAM banco 2",
+        "RAM banco 0–7"
+      ],
+      "notes": "La zona C000–FFFF conmuta entre ocho bancos de RAM. El bit 3 de 7FFD selecciona la pantalla visible entre bancos 5 y 7.",
+      "sources": [
+        "S3",
+        "S4"
+      ]
+    },
+    "+2A": {
+      "name": "ZX Spectrum +2A",
+      "cpu": "Z80A · ~3,55 MHz",
+      "ram": "128 KiB (8 bancos × 16K)",
+      "rom": "64 KiB (4 páginas × 16K)",
+      "video": "Gate Array Amstrad · 256 × 192",
+      "audio": "AY-3-8912 + beeper",
+      "storage": "Cassette integrado",
+      "paging": "Puertos 0x7FFD y 0x1FFD",
+      "slots": [
+        "ROM 0–3",
+        "RAM banco 5",
+        "RAM banco 2",
+        "RAM banco 0–7"
+      ],
+      "notes": "La lógica de paginación ampliada permite configuraciones especiales de RAM. No confundir con el +2 gris original.",
+      "sources": [
+        "S5",
+        "S6"
+      ]
+    },
+    "+3": {
+      "name": "ZX Spectrum +3",
+      "cpu": "Z80A · 3,5469 MHz",
+      "ram": "128 KiB (8 bancos × 16K)",
+      "rom": "64 KiB (4 páginas × 16K)",
+      "video": "Gate Array Amstrad · 256 × 192",
+      "audio": "AY-3-8912 + beeper",
+      "storage": "Disquetera de 3 pulgadas + cassette externo",
+      "paging": "Puertos 0x7FFD y 0x1FFD",
+      "slots": [
+        "ROM 0–3",
+        "RAM banco 5",
+        "RAM banco 2",
+        "RAM banco 0–7"
+      ],
+      "notes": "Incluye +3DOS y controlador de disquetera. Comparte familia de paginación con +2A, pero no es idéntico en periféricos.",
+      "sources": [
+        "S5",
+        "S6",
+        "S7"
+      ]
+    }
+  },
+  "sources": {
+    "S1": {
+      "title": "Sinclair ZX Spectrum Service Manual, rev. 1.3",
+      "scope": "48K: CPU, ULA, RAM, vídeo, teclado y alimentación",
+      "url": "https://www.professorinterativo.com.br/zx_spectrum/pdf/hardware_pdf/ZXSpectrum48KServiceManualV1.3.pdf",
+      "status": "Referencia técnica cotejada"
+    },
+    "S2": {
+      "title": "HARDWARE.TXT, archivo del proyecto",
+      "scope": "Arquitectura, buses, RAM, ULA, teclado y puerto FE",
+      "url": "",
+      "status": "Documento histórico: errores de OCR y algunas afirmaciones requieren contraste"
+    },
+    "S3": {
+      "title": "Sinclair Spectrum 128 Service Manual",
+      "scope": "128K: arquitectura, AY, RAM y conexiones",
+      "url": "http://rhc14.grey-panther.net/doc/manuals/spectrum128/ZXSpectrum128K_TechnicalManual.pdf",
+      "status": "Referencia técnica cotejada"
+    },
+    "S4": {
+      "title": "World of Spectrum: 128K Technical Information",
+      "scope": "Paginación 7FFD, timings y bancos de memoria",
+      "url": "https://worldofspectrum.org/faq/reference/128kreference.htm",
+      "status": "Referencia técnica cotejada"
+    },
+    "S5": {
+      "title": "World of Spectrum: +3 Manual, Reference",
+      "scope": "CPU, memoria, sonido, puertos y periféricos",
+      "url": "https://worldofspectrum.org/ZXSpectrum128+3Manual/chapter8pt30.html",
+      "status": "Manual del fabricante, consulta externa"
+    },
+    "S6": {
+      "title": "World of Spectrum: +3 Manual, Memory",
+      "scope": "128K RAM, 64K ROM, paginación y mapa de memoria",
+      "url": "https://worldofspectrum.org/ZXSpectrum128+3Manual/chapter8pt24.html",
+      "status": "Manual del fabricante, consulta externa"
+    },
+    "S7": {
+      "title": "World of Spectrum: +3 Service Manual",
+      "scope": "Disquetera, especificaciones, alimentación",
+      "url": "https://worldofspectrum.org/ZXSpectrum128+3ServiceManual/2.html",
+      "status": "Manual técnico del fabricante"
+    },
+    "S8": {
+      "title": "INTERFAZ.TXT, archivo del proyecto",
+      "scope": "Kempston, puerto de joystick, asignación de bits",
+      "url": "",
+      "status": "Documento histórico: no reproducir como instrucciones de montaje sin revisar"
+    }
+  },
+  "sections": [
+    {
+      "id": "architecture",
+      "title": "Arquitectura",
+      "icon": "▣",
+      "intro": "Explora el recorrido de datos entre CPU, memoria y circuitería especializada.",
+      "facts": [
+        "La CPU Z80A utiliza un bus de direcciones de 16 bits y un bus de datos de 8 bits.",
+        "La ULA o Gate Array coordina vídeo y parte de la entrada/salida, según el modelo.",
+        "La ROM contiene el firmware; la RAM alberga programas, variables y datos de pantalla."
+      ],
+      "nodes": [
+        [
+          "cpu",
+          "CPU Z80A",
+          "Ejecuta instrucciones y controla los buses."
+        ],
+        [
+          "rom",
+          "ROM",
+          "Firmware y BASIC; memoria de solo lectura."
+        ],
+        [
+          "ram",
+          "RAM",
+          "Programas, variables y pantalla."
+        ],
+        [
+          "ula",
+          "ULA / Gate Array",
+          "Vídeo, teclado y temporización."
+        ],
+        [
+          "io",
+          "E/S",
+          "Cassette, sonido y expansión."
+        ]
+      ],
+      "sources": [
+        "S1",
+        "S3",
+        "S5"
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memoria",
+      "icon": "▤",
+      "intro": "Mapa lógico de 64 KiB visto por el Z80. Toca cada segmento para conocer su función.",
+      "facts": [
+        "El Z80 direcciona 0000h–FFFFh (64 KiB) de forma simultánea.",
+        "En 48K: 0000h–3FFFh ROM; 4000h–FFFFh RAM.",
+        "En modelos 128K, las páginas físicas se intercambian mediante paginación."
+      ],
+      "sources": [
+        "S1",
+        "S4",
+        "S6"
+      ]
+    },
+    {
+      "id": "video",
+      "title": "Vídeo y ULA",
+      "icon": "▧",
+      "intro": "La ULA lee la memoria de pantalla y genera la imagen del Spectrum.",
+      "facts": [
+        "Resolución lógica: 256 × 192 píxeles.",
+        "Pantalla clásica: 6144 bytes de bitmap y 768 bytes de atributos = 6912 bytes.",
+        "Los atributos se asignan a celdas de 8 × 8 píxeles, origen del color clash."
+      ],
+      "sources": [
+        "S1",
+        "S2",
+        "S5"
+      ]
+    },
+    {
+      "id": "audio",
+      "title": "Audio",
+      "icon": "◉",
+      "intro": "Del beeper clásico al generador de sonido AY.",
+      "facts": [
+        "48K: beeper controlado desde la E/S asociada a la ULA.",
+        "128K y posteriores: chip AY-3-8912 con tres canales de tono y generador de ruido.",
+        "La señal de audio y los conectores cambian entre modelos; no asumir pinouts idénticos."
+      ],
+      "sources": [
+        "S1",
+        "S3",
+        "S5"
+      ]
+    },
+    {
+      "id": "electronics",
+      "title": "Electrónica",
+      "icon": "⌁",
+      "intro": "Placa, alimentación y revisiones de hardware.",
+      "facts": [
+        "El 48K clásico recibe alimentación externa nominal de 9 V no regulados y genera tensiones internas.",
+        "En placas 48K clásicas se utilizan líneas de +5 V, +12 V y −5 V para diversos circuitos.",
+        "Las revisiones Issue 2, 3 y posteriores introducen cambios en circuitería y disposición de componentes."
+      ],
+      "sources": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "id": "peripherals",
+      "title": "Periféricos",
+      "icon": "⇄",
+      "intro": "Cassette, Microdrive, joystick y expansión.",
+      "facts": [
+        "El conector de expansión del Spectrum expone señales de bus y control.",
+        "Interface 1 permite usar Microdrive y comunicaciones serie en equipos compatibles.",
+        "Kempston utiliza lectura de E/S con bits de dirección y disparo; la implementación depende de la interfaz."
+      ],
+      "sources": [
+        "S1",
+        "S2",
+        "S8"
+      ]
+    },
+    {
+      "id": "schemes",
+      "title": "Esquemas y documentos",
+      "icon": "▦",
+      "intro": "Catálogo de originales y manuales: referencias trazables sin redistribuir escaneos protegidos.",
+      "facts": [
+        "El manual de servicio del 48K incluye diagramas de las placas Issue 2 y Issue 3.",
+        "El manual del 128K contiene diagrama de bloques y esquemas de lógica y sonido.",
+        "El manual de servicio del +3 incluye circuito y documentación de la disquetera."
+      ],
+      "sources": [
+        "S1",
+        "S3",
+        "S7"
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "Comparador",
+      "icon": "≡",
+      "intro": "Contrasta las diferencias técnicas principales entre los cuatro modelos.",
+      "facts": [
+        "No mezclar los esquemas del 48K, 128K y +2A/+3: la lógica de memoria y E/S cambia.",
+        "La paginación de +2A/+3 añade el puerto 1FFD al esquema clásico 7FFD."
+      ],
+      "sources": [
+        "S1",
+        "S4",
+        "S5"
+      ]
+    }
+  ]
+}

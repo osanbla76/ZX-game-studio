@@ -16,6 +16,7 @@
 
   const basic = center.querySelector('#zx-program-workspace');
   let library = center.querySelector('#library');
+  const schematics = center.querySelector('#zx-t19');
   const playNodes = [
     center.querySelector('.bezel'),
     center.querySelector('#status'),
@@ -61,7 +62,10 @@
   }
   const modelControls = controls.querySelectorAll('.control');
   const navButtons = [...navigation.querySelectorAll('[data-nav]')];
-  const sectionFor = { play: 'play', code: 'basic', library: 'library' };
+  const sectionFor = {
+    play: 'play', code: 'basic', library: 'library', schematics: 'schematics',
+    debug: 'debug', ai: 'ai', help: 'help'
+  };
   const mobileHeader = document.createElement('div');
   mobileHeader.className = 'zx-mobile-header';
   const logo = document.querySelector('.mast .brand img').cloneNode();
@@ -314,15 +318,20 @@
     }
   }
 
+  let currentSection = 'play';
   function showSection(section) {
+    currentSection = section;
+    document.body.dataset.activeSection = section;
     document.body.classList.toggle('zx-program-mode', section === 'basic');
     document.body.classList.toggle('zx-library-mode', section === 'library');
+    document.body.classList.toggle('zx-schematics-mode', section === 'schematics');
     for (const node of playNodes) node.hidden = section !== 'play';
     if (basic) basic.hidden = section !== 'basic';
     library = library || document.querySelector('#library');
     if (library) library.hidden = section !== 'library';
+    if (schematics) schematics.hidden = section !== 'schematics';
     if (programTools) programTools.hidden = section !== 'basic';
-    controls.hidden = section === 'library';
+    controls.hidden = section === 'library' || section === 'schematics';
     modelControls.forEach(control => {
       control.hidden = section !== 'play' && !(mobileQuery.matches && control === secondaryControls);
     });
@@ -338,7 +347,22 @@
 
   navigation.addEventListener('click', event => {
     const button = event.target.closest('[data-section]');
-    if (button && sectionFor[button.dataset.nav]) showSection(button.dataset.section);
+    if (button && sectionFor[button.dataset.nav]) {
+      const section = button.dataset.section;
+      if (section !== currentSection && (section === 'schematics' || currentSection === 'schematics')) {
+        history.replaceState({ ...history.state, zxT19Section: currentSection }, '');
+        history.pushState({ ...history.state, zxT19Section: section }, '');
+      }
+      showSection(section);
+      if (section === 'schematics') {
+        secondaryPanel.open = false;
+        schematics?.querySelector('h1')?.focus({ preventScroll: true });
+      }
+    }
+  });
+  window.addEventListener('popstate', event => {
+    const section = event.state?.zxT19Section;
+    if (section && Object.values(sectionFor).includes(section)) showSection(section);
   });
   showSection('play');
 

@@ -13,3 +13,6 @@ Portar Fuse/libspectrum a WebAssembly, conseguir ROMs redistribuibles, comprobar
 ## Logo y acceso directo
 El logo aportado por Oscar aparece en cabecera y como icono PWA (192/512 px) y Apple touch icon. Tras subir todos los archivos, borrar el acceso directo antiguo y volver a agregar desde Safari para actualizar el icono. No incluye Fuse todavía.
 Oscar ZX Studio v0.2 - Actualización de publicación
+
+## ESQUEMÁTICOS
+La sección ESQUEMAS de la navegación abre el explorador técnico de 48K, 128K, +2A y +3. Incluye ocho categorías, búsqueda, diagramas funcionales y referencias externas; los diagramas son educativos y no sustituyen los esquemas eléctricos de cada revisión de placa. No incluye ROM ni documentos privados. Las fuentes y sus limitaciones se indican en cada ficha.

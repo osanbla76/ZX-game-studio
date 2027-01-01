@@ -282,7 +282,7 @@
     color: #fff !important;
   }
 
-  body:not(.zx-program-mode) .center > .numbers {
+  body[data-active-section="play"] .center > .numbers {
     display: flex !important;
     grid-column: 1;
     grid-row: 2;
@@ -299,10 +299,6 @@
     padding: 2px !important;
     font-size: 12px;
     line-height: 1;
-  }
-
-  body.zx-program-mode .center > .numbers {
-    display: none !important;
   }
 
   .center > .status {
@@ -1091,12 +1087,12 @@
     min-width: 52px;
     height: clamp(52px, 12svh, 56px);
   }
-  body:not(.zx-program-mode):not(.zx-library-mode) .layout {
+  body:not(.zx-program-mode):not(.zx-library-mode):not(.zx-schematics-mode) .layout {
     height: calc(100svh - 58px);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     row-gap: 0;
   }
-  body:not(.zx-program-mode) .center > .numbers {
+  body[data-active-section="play"] .center > .numbers {
     grid-column: 3;
     grid-row: 2;
     width: min(100%, 300px);
@@ -1247,3 +1243,6 @@
     box-shadow: 0 5px 12px #000b;
   }
 }
+
+.center > .numbers[hidden] { display: none !important; }
+.center > .mobile-controls[hidden] { display: none !important; }

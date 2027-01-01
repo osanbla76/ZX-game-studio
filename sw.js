@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'oscar-zx-';
-const CACHE = 'oscar-zx-v21-mobile-layouts';
+const CACHE = 'oscar-zx-v22-schematics';
 const ASSETS = [
   './', './index.html', './sw.js', './manifest.webmanifest',
   './fuse-test/fuse-browser.js', './fuse-test/local-experience.js',
@@ -11,6 +11,9 @@ const ASSETS = [
   './tools/preview-netlify/preview-redesign.js',
   './tools/preview-netlify/carcasa-ui.js',
   './tools/preview-netlify/original-shell-integration.js',
+  './tools/preview-netlify/esquematicos.js',
+  './tools/preview-netlify/esquematicos.css',
+  './tools/preview-netlify/esquematicos-data.json',
   './tools/preview-netlify/basic-tap.js',
   './tools/preview-netlify/pokes.js',
   './tools/preview-netlify/games-library.js',
